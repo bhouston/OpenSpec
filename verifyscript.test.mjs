@@ -7,6 +7,7 @@ import { diffRequirementBlock } from './dist/utils/requirement-diff.js';
 import { applyLineEnding, detectLineEnding } from './dist/utils/line-endings.js';
 import { levenshtein } from './dist/utils/match.js';
 import { countTasksFromContent } from './dist/utils/task-progress.js';
+import { isExtensionMetadataKey } from './dist/utils/change-metadata.js';
 
 const chars = ['a', 'Z', '0', ' ', '\t', '\n', '\r', '\u00a0', '\ufeff', '\u0000', '`', '~', '#'];
 const generate = integer => {
@@ -72,3 +73,11 @@ const taskFailure = findCounterexample(
 );
 if (taskFailure) { console.error('countTasksFromContent', taskFailure); process.exitCode = 1; }
 else console.log('countTasksFromContent: 5000 generated inputs passed');
+
+const extensionFailure = findCounterexample(
+  integer => { const chars = ['a', 'B', '0', '-', ' ', '\n']; const suffix = Array.from({ length: integer(0, 10) }, () => chars[integer(0, chars.length - 1)]).join(''); return { key: ['x-', 'X-', 'y-', ''][integer(0, 3)] + suffix }; },
+  ({ key }) => { const result = isExtensionMetadataKey(key); return !result || (key.startsWith('x-') && key.length > 2 && !/\s/.test(key)); },
+  { numRuns: 5000 },
+);
+if (extensionFailure) { console.error('isExtensionMetadataKey', extensionFailure); process.exitCode = 1; }
+else console.log('isExtensionMetadataKey: 5000 generated inputs passed');
