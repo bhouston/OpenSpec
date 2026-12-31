@@ -12,6 +12,7 @@ import { toKebabCase, isKebabId, folderStyleNameProblem } from './dist/core/id.j
 import { usesNaturalLanguageSkillReferences } from './dist/utils/command-references.js';
 import { formatCommandInvocation, needsInvocationRewrite } from './dist/core/command-generation/invocation.js';
 import { FileSystemUtils } from './dist/utils/file-system.js';
+import { MarkdownParser } from './dist/core/parsers/markdown-parser.js';
 
 const chars = ['a', 'Z', '0', ' ', '\t', '\n', '\r', '\u00a0', '\ufeff', '\u0000', '`', '~', '#'];
 const generate = integer => {
@@ -133,3 +134,11 @@ const folderFailure = findCounterexample(
 );
 if (folderFailure) { console.error('folderStyleNameProblem', folderFailure); process.exitCode = 1; }
 else console.log('folderStyleNameProblem: 5000 generated inputs passed');
+
+const parserFailure = findCounterexample(
+  integer => ({ name: Array.from({ length: integer(0, 15) }, () => ['a', 'B', '0', ' '][integer(0, 3)]).join('') }),
+  ({ name }) => new MarkdownParser('## Purpose\nA purpose.\n\n## Requirements\n').parseSpec(name).name === name,
+  { numRuns: 5000 },
+);
+if (parserFailure) { console.error('MarkdownParser.parseSpec', parserFailure); process.exitCode = 1; }
+else console.log('MarkdownParser.parseSpec: 5000 generated inputs passed');
