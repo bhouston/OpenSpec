@@ -9,7 +9,7 @@ import { levenshtein } from './dist/utils/match.js';
 import { countTasksFromContent, formatTaskStatus } from './dist/utils/task-progress.js';
 import { isExtensionMetadataKey } from './dist/utils/change-metadata.js';
 import { toKebabCase, isKebabId, folderStyleNameProblem } from './dist/core/id.js';
-import { usesNaturalLanguageSkillReferences } from './dist/utils/command-references.js';
+import { usesNaturalLanguageSkillReferences, transformCommandInvocations } from './dist/utils/command-references.js';
 import { formatCommandInvocation, needsInvocationRewrite } from './dist/core/command-generation/invocation.js';
 import { FileSystemUtils } from './dist/utils/file-system.js';
 import { MarkdownParser } from './dist/core/parsers/markdown-parser.js';
@@ -151,3 +151,11 @@ const nestedFailure = findCounterexample(
 );
 if (nestedFailure) { console.error('describeNestedChange', nestedFailure); process.exitCode = 1; }
 else console.log('describeNestedChange: 5000 generated inputs passed');
+
+const commandFailure = findCounterexample(
+  integer => ({ text: Array.from({ length: integer(0, 15) }, () => ['abc', ' /opsx:new ', '/opsx:unknown', ':', ''][integer(0, 4)]).join(''), invocation: { style: ['flat', 'namespaced'][integer(0, 1)], prefix: ['/', '@'][integer(0, 1)] } }),
+  ({ text, invocation }) => { const result = transformCommandInvocations(text, invocation); return (text.includes('/opsx:') || result === text) && (text !== '/opsx:new' || result === formatCommandInvocation(invocation, 'new')); },
+  { numRuns: 5000 },
+);
+if (commandFailure) { console.error('transformCommandInvocations', commandFailure); process.exitCode = 1; }
+else console.log('transformCommandInvocations: 5000 generated inputs passed');
