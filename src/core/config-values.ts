@@ -2,10 +2,10 @@
  * Key segments that would reach the prototype chain instead of the config object.
  * Never valid as configuration keys, so rejecting them costs nothing.
  */
-const UNSAFE_KEY_SEGMENTS = new Set(['__proto__', 'constructor', 'prototype']);
+const UNSAFE_KEY_SEGMENTS = ['__proto__', 'constructor', 'prototype'];
 
 export function findUnsafeKeySegment(keys: string[]): string | undefined {
-  return keys.find((key) => UNSAFE_KEY_SEGMENTS.has(key));
+  return keys.find((key) => UNSAFE_KEY_SEGMENTS.includes(key));
 }
 
 /**
