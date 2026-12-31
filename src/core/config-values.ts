@@ -23,7 +23,8 @@ export function findUnsafeKeySegment(keys: string[]): string | undefined {
  * Callers that bypass key validation (e.g. --allow-unknown) still must not bypass this.
  */
 export function hasUnsafeKeySegment(path: string): boolean {
-  return findUnsafeKeySegment(path.split('.')) !== undefined;
+  const keys = path.split('.');
+  return findUnsafeKeySegment(keys) !== undefined;
 }
 
 /**
