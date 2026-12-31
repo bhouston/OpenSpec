@@ -137,8 +137,8 @@ else console.log('folderStyleNameProblem: 5000 generated inputs passed');
 
 const parserFailure = findCounterexample(
   integer => ({ name: Array.from({ length: integer(0, 15) }, () => ['a', 'B', '0', ' '][integer(0, 3)]).join('') }),
-  ({ name }) => new MarkdownParser('## Purpose\nA purpose.\n\n## Requirements\n').parseSpec(name).name === name,
+  ({ name }) => new MarkdownParser('## Purpose\nA purpose.\n\n## Requirements\n').parseSpec(name).name === name && new MarkdownParser('## Why\nA reason.\n\n## What Changes\n- **sample:** Add something\n').parseChange(name).name === name,
   { numRuns: 5000 },
 );
 if (parserFailure) { console.error('MarkdownParser.parseSpec', parserFailure); process.exitCode = 1; }
-else console.log('MarkdownParser.parseSpec: 5000 generated inputs passed');
+else console.log('MarkdownParser.parseSpec and parseChange: 5000 generated inputs passed');
