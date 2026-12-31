@@ -277,8 +277,8 @@ if (purposeFailure) { console.error('findPurposePlaceholderIssue', purposeFailur
 else console.log('findPurposePlaceholderIssue: 5000 generated inputs passed');
 
 const telemetryFailure = findCounterexample(
-  integer => ({ dnt: [undefined, '', '0', 'false', 'no', 'off', '1', 'true', 'unknown'][integer(0, 8)], telem: [undefined, '', '0', 'false', 'off', '1', 'true', 'yes', 'on', 'unknown'][integer(0, 9)] }),
-  ({ dnt, telem }) => { const env = { DO_NOT_TRACK: dnt, OPENSPEC_TELEMETRY: telem }; const dntExpected = dnt !== undefined && !['', '0', 'false', 'no', 'off'].includes(dnt); const disabledExpected = telem !== undefined && !['1', 'true', 'yes', 'on'].includes(telem); return isDoNotTrackSet(env) === dntExpected && isTelemetryDisabledByEnv(env) === disabledExpected && isTelemetryOptedOutByEnv(env) === (dntExpected || disabledExpected); },
+  integer => { const decorate = value => value === undefined ? value : (integer(0, 1) ? ' ' : '') + (integer(0, 1) ? value.toUpperCase() : value) + (integer(0, 1) ? '\t' : ''); return { dnt: decorate([undefined, '', '0', 'false', 'no', 'off', '1', 'true', 'unknown'][integer(0, 8)]), telem: decorate([undefined, '', '0', 'false', 'off', '1', 'true', 'yes', 'on', 'unknown'][integer(0, 9)]) }; },
+  ({ dnt, telem }) => { const env = { DO_NOT_TRACK: dnt, OPENSPEC_TELEMETRY: telem }; const dntExpected = dnt !== undefined && !['', '0', 'false', 'no', 'off'].includes(dnt.trim().toLowerCase()); const disabledExpected = telem !== undefined && !['1', 'true', 'yes', 'on'].includes(telem.trim().toLowerCase()); return isDoNotTrackSet(env) === dntExpected && isTelemetryDisabledByEnv(env) === disabledExpected && isTelemetryOptedOutByEnv(env) === (dntExpected || disabledExpected); },
   { numRuns: 5000 },
 );
 if (telemetryFailure) { console.error('telemetry opt-out', telemetryFailure); process.exitCode = 1; }
