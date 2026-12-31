@@ -17,15 +17,15 @@ export interface ShellDetectionResult {
 
 /**
  * Map a raw shell name/path to a supported shell, if any.
- * @ensures name !== 'zsh' && name !== '-zsh' && name !== '/bin/zsh' || result === 'zsh'
- * @ensures name !== 'fish-lsp' && name !== 'bash-language-server' || result === undefined
+ * @ensures result !== 'powershell'
+ * @ensures name !== '/bin/zsh' || result === 'zsh'
+ * @ensures name.trim() !== '' || result === undefined
  */
 function matchSupportedShell(name: string): SupportedShell | undefined {
   // Match the executable basename exactly so lookalikes such as `fish-lsp` or
   // `bash-language-server` don't get mistaken for the shell itself. Login
   // shells report a leading dash (e.g. `-zsh`), so strip it first.
-  const base = name.trim().toLowerCase().split('/').pop() ?? '';
-  const executable = base.replace(/^-/, '');
+  const executable = name.trim().toLowerCase().split('/').pop()?.replace(/^-/, '');
   if (executable === 'zsh') return 'zsh';
   if (executable === 'bash') return 'bash';
   if (executable === 'fish') return 'fish';

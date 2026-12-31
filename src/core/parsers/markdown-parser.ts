@@ -21,6 +21,7 @@ export class MarkdownParser {
     this.currentLine = 0;
   }
 
+  /** @ensures !result.includes('\r') */
   protected static normalizeContent(content: string): string {
     // Strip a UTF-8 BOM so a header on the first line still matches.
     return content.replace(/^﻿/, '').replace(/\r\n?/g, '\n');

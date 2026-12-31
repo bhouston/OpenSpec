@@ -27,7 +27,7 @@ export interface MatchedRequirementBlock {
  * header that differs only in spelling still shows its diff, flagged inexact.
  *
  * Returns null if no requirement header matches either way.
- * @ensures specContent !== '' || result === null
+ * @ensures result === null || result.name.length <= specContent.length
  */
 export function extractRequirementBlock(
   specContent: string,

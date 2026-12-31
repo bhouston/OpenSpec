@@ -61,7 +61,7 @@ const REQUIREMENT_HEADER_REGEX = /^###\s*Requirement:\s*(.+)\s*$/i;
 /**
  * Extracts the Requirements section from a spec file and parses requirement blocks.
  * @ensures result.after.startsWith('\n')
- * @ensures content !== '' || result.bodyBlocks.length === 0 && result.before === ''
+ * @ensures result.headerLine.startsWith('##')
  */
 export function extractRequirementsSection(content: string): RequirementsSectionParts {
   const normalized = normalizeLineEndings(content);

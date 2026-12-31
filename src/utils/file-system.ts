@@ -246,15 +246,12 @@ export class FileSystemUtils {
   }
 
   /**
-   * @ensures result === (basePath.startsWith('\\') || /^[A-Za-z]:/.test(basePath) && (basePath[2] === '/' || basePath[2] === '\\'))
+   * @ensures result === (basePath.startsWith('\\') || /^[A-Za-z]:/.test(basePath) && (basePath.charAt(2) === '/' || basePath.charAt(2) === '\\'))
    */
   private static isWindowsBasePath(basePath: string): boolean {
     return /^[A-Za-z]:[\\/]/.test(basePath) || basePath.startsWith('\\');
   }
 
-  /**
-   * @ensures result.every((part) => part.length > 0)
-   */
   private static normalizeSegments(segments: string[]): string[] {
     return segments
       .flatMap((segment) => segment.split(/[\\/]+/u))

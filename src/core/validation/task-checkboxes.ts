@@ -1,3 +1,4 @@
+import type { int } from '@verifyscript/core';
 import { parseTaskLines } from '../../utils/task-progress.js';
 
 export interface TaskCheckboxDocument {
@@ -48,10 +49,20 @@ const LIST_ITEM = /^\s*(?:[-*+]|\d{1,9}[.)])\s+\S/;
  */
 const CODE_BLOCK_COLUMN = 4;
 
-/** Leading whitespace of a line in visual columns, a tab counting as four. */
+/**
+ * Leading whitespace of a line in visual columns, a tab counting as four.
+ * @ensures result >= 0 && result <= 4 * line.length
+ * @ensures line.startsWith(' ') || line.startsWith('\t') || result === 0
+ * @ensures !line.startsWith('\t') || result >= 4
+ */
 function indentColumns(line: string): number {
-  let column = 0;
-  for (const char of line) {
+  let column: int = 0;
+  /**
+   * @invariant 0 <= index && index <= line.length && column >= 0 && column <= 4 * index
+   * @invariant index === 0 ? column === 0 : line.startsWith(' ') || line.startsWith('\t') && column >= 4
+   */
+  for (let index = 0; index < line.length; index++) {
+    const char = line[index];
     if (char === ' ') column += 1;
     else if (char === '\t') column += CODE_BLOCK_COLUMN - (column % CODE_BLOCK_COLUMN);
     else break;
@@ -186,13 +197,11 @@ function findFirstListItemLine(content: string): number | undefined {
  * document does not open with one. A list under `tags:` is metadata about the
  * file, never the work it tracks, and pointing a "write checkboxes" warning at
  * it would name the wrong line.
+ * @ensures result >= 0 && result <= lines.length && result !== 1
+ * @ensures result === 0 || lines[0].includes('---')
+ * @ensures result === 0 || lines[result - 1].includes('---')
  */
-/**
- * @ensures result >= 0 && result <= lines.length
- * @ensures lines.length !== 0 || result === 0
- * @ensures lines.length === 0 || lines[0].includes("---") || result === 0
- */
-function skipFrontMatter(lines: readonly string[]): number {
+function skipFrontMatter(lines: readonly string[]): int {
   // A UTF-8 BOM, prepended by Windows editors and PowerShell redirects, would
   // otherwise hide the opener and expose a `tags:` list to the scan.
   if (lines.length === 0 || !FRONT_MATTER.test(lines[0].replace(/^﻿/, '').trimEnd())) {
