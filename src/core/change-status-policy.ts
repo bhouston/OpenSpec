@@ -121,6 +121,8 @@ export interface ChangeNextStep {
  * @ensures result === undefined || result.command.endsWith(" --json")
  * @ensures result === undefined || result.sentence.includes(result.command)
  * @ensures !input.allArtifactsComplete || result !== undefined
+ * @ensures input.artifactStatuses.length !== 0 || input.allArtifactsComplete || result === undefined
+ * @ensures input.artifactStatuses.length !== 0 || !input.allArtifactsComplete || (result !== undefined && result.command.startsWith("openspec instructions apply "))
  */
 export function resolveNextStep(input: ChangeNextStepsInput): ChangeNextStep | undefined {
   const readyArtifact = input.artifactStatuses.find((artifact) => artifact.status === 'ready');
