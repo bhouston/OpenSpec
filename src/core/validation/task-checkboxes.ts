@@ -187,6 +187,11 @@ function findFirstListItemLine(content: string): number | undefined {
  * file, never the work it tracks, and pointing a "write checkboxes" warning at
  * it would name the wrong line.
  */
+/**
+ * @ensures result >= 0 && result <= lines.length
+ * @ensures lines.length !== 0 || result === 0
+ * @ensures lines.length === 0 || lines[0].includes("---") || result === 0
+ */
 function skipFrontMatter(lines: readonly string[]): number {
   // A UTF-8 BOM, prepended by Windows editors and PowerShell redirects, would
   // otherwise hide the opener and expose a `tags:` list to the scan.

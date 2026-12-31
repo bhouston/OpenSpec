@@ -12,6 +12,7 @@
     "src/utils/nested-change.ts",
     "src/core/completions/installers/shell-quote.ts",
     "src/core/change-status-policy.ts",
-    "src/core/config-values.ts"
+    "src/core/config-values.ts",
+    "src/core/validation/task-checkboxes.ts"
   ]
 }
