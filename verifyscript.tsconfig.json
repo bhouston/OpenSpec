@@ -9,6 +9,7 @@
     "src/core/command-generation/invocation.ts",
     "src/utils/file-system.ts",
     "src/core/id.ts",
-    "src/utils/nested-change.ts"
+    "src/utils/nested-change.ts",
+    "src/core/completions/installers/shell-quote.ts"
   ]
 }

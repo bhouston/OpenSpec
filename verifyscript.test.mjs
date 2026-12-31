@@ -1,3 +1,4 @@
+import { shellSingleQuote } from './dist/core/completions/installers/shell-quote.js';
 import { findCounterexample } from '@verifyscript/core';
 import { hasScenarioBody, containsShallOrMust } from './dist/core/parsers/requirement-text.js';
 import { stripFencedCodeBlocksPreservingLines } from './dist/core/parsers/spec-structure.js';
@@ -193,3 +194,11 @@ const nearestFailure = findCounterexample(
 );
 if (nearestFailure) { console.error('nearestMatches', nearestFailure); process.exitCode = 1; }
 else console.log('nearestMatches: 5000 generated inputs passed');
+
+const quoteFailure = findCounterexample(
+  integer => ({ value: Array.from({ length: integer(0, 30) }, () => ['a', "'", ' ', '$', '\\', '\n'][integer(0, 5)]).join('') }),
+  ({ value }) => { const result = shellSingleQuote(value); return result.startsWith("'") && result.endsWith("'") && (value !== '' || result === "''") && (value.includes("'") || result === "'" + value + "'"); },
+  { numRuns: 5000 },
+);
+if (quoteFailure) { console.error('shellSingleQuote', quoteFailure); process.exitCode = 1; }
+else console.log('shellSingleQuote: 5000 generated inputs passed');
