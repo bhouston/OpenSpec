@@ -89,11 +89,11 @@ else console.log('isExtensionMetadataKey: 5000 generated inputs passed');
 
 const kebabFailure = findCounterexample(
   integer => ({ input: Array.from({ length: integer(0, 20) }, () => ['a', 'A', 'Z', '9', '-', ' ', '_', 'é'][integer(0, 7)]).join('') }),
-  ({ input }) => { const result = toKebabCase(input); return result === '' || isKebabId(result); },
+  ({ input }) => { const result = toKebabCase(input); const parts = input.split('-'); const valid = parts.every(part => part.length > 0 && Array.from(part).every(ch => (ch >= 'a' && ch <= 'z') || (ch >= '0' && ch <= '9'))); return isKebabId(input) === valid && (result === '' || isKebabId(result)); },
   { numRuns: 5000 },
 );
 if (kebabFailure) { console.error('toKebabCase', kebabFailure); process.exitCode = 1; }
-else console.log('toKebabCase: 5000 generated inputs passed');
+else console.log('isKebabId and toKebabCase: 5000 generated inputs passed');
 
 const statusFailure = findCounterexample(
   integer => ({ progress: { total: integer(0, 100), completed: integer(0, 100) } }),
