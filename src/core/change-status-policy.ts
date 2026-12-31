@@ -115,6 +115,13 @@ export interface ChangeNextStep {
   sentence: string;
 }
 
+/**
+ * The next action, if one is available.
+ * @ensures result === undefined || result.command.startsWith("openspec instructions ")
+ * @ensures result === undefined || result.command.endsWith(" --json")
+ * @ensures result === undefined || result.sentence.includes(result.command)
+ * @ensures !input.allArtifactsComplete || result !== undefined
+ */
 export function resolveNextStep(input: ChangeNextStepsInput): ChangeNextStep | undefined {
   const readyArtifact = input.artifactStatuses.find((artifact) => artifact.status === 'ready');
   const storeFlag = input.storeId ? ` --store ${input.storeId}` : '';
@@ -135,6 +142,7 @@ export function resolveNextStep(input: ChangeNextStepsInput): ChangeNextStep | u
   return undefined;
 }
 
+/** @ensures result.length <= 1 */
 export function buildNextSteps(input: ChangeNextStepsInput): string[] {
   const step = resolveNextStep(input);
   return step ? [step.sentence] : [];

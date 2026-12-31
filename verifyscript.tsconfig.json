@@ -10,6 +10,7 @@
     "src/utils/file-system.ts",
     "src/core/id.ts",
     "src/utils/nested-change.ts",
-    "src/core/completions/installers/shell-quote.ts"
+    "src/core/completions/installers/shell-quote.ts",
+    "src/core/change-status-policy.ts"
   ]
 }
