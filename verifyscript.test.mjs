@@ -1,4 +1,4 @@
-import { findUnsafeKeySegment } from './dist/core/config-values.js';
+import { findUnsafeKeySegment, hasUnsafeKeySegment } from './dist/core/config-values.js';
 import { isDoNotTrackSet, isTelemetryDisabledByEnv, isTelemetryOptedOutByEnv } from './dist/telemetry/opt-out.js';
 import { findPurposePlaceholderIssue } from './dist/core/validation/purpose-placeholder.js';
 import { buildNextSteps, resolveNextStep } from './dist/core/change-status-policy.js';
@@ -292,3 +292,11 @@ const unsafeKeyFailure = findCounterexample(
 );
 if (unsafeKeyFailure) { console.error('findUnsafeKeySegment', unsafeKeyFailure); process.exitCode = 1; }
 else console.log('findUnsafeKeySegment: 5000 generated inputs passed');
+
+const unsafePathFailure = findCounterexample(
+  integer => ({ path: Array.from({ length: integer(0, 10) }, () => ['safe', '', '__proto__', 'constructor', 'prototype', 'other'][integer(0, 5)]).join('.') }),
+  ({ path }) => { const result = hasUnsafeKeySegment(path); return (!result || path.includes('__proto__') || path.includes('constructor') || path.includes('prototype')) && (path !== '__proto__' || result) && (path !== 'constructor' || result) && (path !== 'prototype' || result) && result === path.split('.').some(key => ['__proto__', 'constructor', 'prototype'].includes(key)); },
+  { numRuns: 5000 },
+);
+if (unsafePathFailure) { console.error('hasUnsafeKeySegment', unsafePathFailure); process.exitCode = 1; }
+else console.log('hasUnsafeKeySegment: 5000 generated inputs passed');

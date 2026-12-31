@@ -21,6 +21,10 @@ export function findUnsafeKeySegment(keys: string[]): string | undefined {
 /**
  * True when a dot-notation key path contains a prototype-reaching segment.
  * Callers that bypass key validation (e.g. --allow-unknown) still must not bypass this.
+ * @ensures !result || path.includes("__proto__") || path.includes("constructor") || path.includes("prototype")
+ * @ensures path !== "__proto__" || result
+ * @ensures path !== "constructor" || result
+ * @ensures path !== "prototype" || result
  */
 export function hasUnsafeKeySegment(path: string): boolean {
   const keys = path.split('.');
