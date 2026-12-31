@@ -1,3 +1,4 @@
+import { buildNextSteps } from './dist/core/change-status-policy.js';
 import { findMissingTaskCheckboxIssues } from './dist/core/validation/task-checkboxes.js';
 import { isAvailableMember } from './dist/core/working-set.js';
 import { findTaskNumberingIssues } from './dist/core/validation/task-numbering.js';
@@ -256,3 +257,11 @@ const checkboxFailure = findCounterexample(
 );
 if (checkboxFailure) { console.error('findMissingTaskCheckboxIssues', checkboxFailure); process.exitCode = 1; }
 else console.log('findMissingTaskCheckboxIssues: 5000 generated inputs passed');
+
+const nextStepsFailure = findCounterexample(
+  integer => ({ artifactStatuses: Array.from({ length: integer(0, 8) }, (_, i) => ({ id: 'a' + i, status: ['done', 'skipped', 'ready', 'blocked'][integer(0, 3)] })), allArtifactsComplete: integer(0, 1) === 1 }),
+  input => buildNextSteps({ ...input, changeName: 'demo' }).length <= 1,
+  { numRuns: 5000 },
+);
+if (nextStepsFailure) { console.error('buildNextSteps', nextStepsFailure); process.exitCode = 1; }
+else console.log('buildNextSteps: 5000 generated inputs passed');
