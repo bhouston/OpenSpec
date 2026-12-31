@@ -2,7 +2,7 @@ import { findCounterexample } from '@verifyscript/core';
 import { hasScenarioBody, containsShallOrMust } from './dist/core/parsers/requirement-text.js';
 import { stripFencedCodeBlocksPreservingLines } from './dist/core/parsers/spec-structure.js';
 import { buildCodeFenceMask } from './dist/core/parsers/code-fence.js';
-import { findFrontmatterEnd } from './dist/core/parsers/requirement-blocks.js';
+import { findFrontmatterEnd, extractRequirementsSection } from './dist/core/parsers/requirement-blocks.js';
 
 const chars = ['a', 'Z', '0', ' ', '\t', '\n', '\r', '\u00a0', '\ufeff', '\u0000', '`', '~', '#'];
 const generate = integer => {
@@ -29,3 +29,11 @@ for (const [name, property] of properties) {
     console.log(`${name}: 5000 generated inputs passed`);
   }
 }
+
+const normalizedFailure = findCounterexample(
+  integer => ({ body: Array.from({ length: integer(0, 15) }, () => ['A', '\r', '\n', ' '][integer(0, 3)]).join('') }),
+  ({ body }) => extractRequirementsSection('## Requirements\r\n' + body).headerLine === '## Requirements',
+  { numRuns: 5000 },
+);
+if (normalizedFailure) { console.error('extractRequirementsSection', normalizedFailure); process.exitCode = 1; }
+else console.log('extractRequirementsSection: 5000 generated inputs passed');

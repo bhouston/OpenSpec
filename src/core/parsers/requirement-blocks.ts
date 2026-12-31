@@ -214,6 +214,11 @@ export interface DeltaPlan {
   };
 }
 
+/**
+ * @ensures !result.includes('\r')
+ * @ensures content.includes('\r') || content.startsWith('\ufeff') || result === content
+ * @ensures result.length <= content.length
+ */
 function normalizeLineEndings(content: string): string {
   // Strip a UTF-8 BOM: Windows editors and PowerShell redirects prepend one,
   // and it would keep the first line's `## ADDED Requirements` from matching.
