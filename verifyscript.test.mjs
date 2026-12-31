@@ -6,7 +6,7 @@ import { findFrontmatterEnd, extractRequirementsSection } from './dist/core/pars
 import { diffRequirementBlock } from './dist/utils/requirement-diff.js';
 import { applyLineEnding, detectLineEnding } from './dist/utils/line-endings.js';
 import { levenshtein } from './dist/utils/match.js';
-import { countTasksFromContent } from './dist/utils/task-progress.js';
+import { countTasksFromContent, formatTaskStatus } from './dist/utils/task-progress.js';
 import { isExtensionMetadataKey } from './dist/utils/change-metadata.js';
 import { toKebabCase, isKebabId } from './dist/core/id.js';
 
@@ -90,3 +90,11 @@ const kebabFailure = findCounterexample(
 );
 if (kebabFailure) { console.error('toKebabCase', kebabFailure); process.exitCode = 1; }
 else console.log('toKebabCase: 5000 generated inputs passed');
+
+const statusFailure = findCounterexample(
+  integer => ({ progress: { total: integer(0, 100), completed: integer(0, 100) } }),
+  ({ progress }) => { const result = formatTaskStatus(progress); return (progress.total !== 0 || result === 'No tasks') && (progress.total === 0 || progress.completed !== progress.total || result === '✓ Complete'); },
+  { numRuns: 5000 },
+);
+if (statusFailure) { console.error('formatTaskStatus', statusFailure); process.exitCode = 1; }
+else console.log('formatTaskStatus: 5000 generated inputs passed');
