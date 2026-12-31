@@ -1,6 +1,8 @@
 import { findCounterexample } from '@verifyscript/core';
 import { hasScenarioBody, containsShallOrMust } from './dist/core/parsers/requirement-text.js';
 import { stripFencedCodeBlocksPreservingLines } from './dist/core/parsers/spec-structure.js';
+import { buildCodeFenceMask } from './dist/core/parsers/code-fence.js';
+import { findFrontmatterEnd } from './dist/core/parsers/requirement-blocks.js';
 
 const chars = ['a', 'Z', '0', ' ', '\t', '\n', '\r', '\u00a0', '\ufeff', '\u0000', '`', '~', '#'];
 const generate = integer => {
@@ -14,6 +16,8 @@ const properties = [
     return (!/^\s*$/.test(body) || !result) && (!/\S/.test(body) || result);
   }],
   ['containsShallOrMust', ({ body }) => body !== 'MUST' || containsShallOrMust(body)],
+  ['buildCodeFenceMask', ({ body }) => { const lines = body.split('\n'); return buildCodeFenceMask(lines).length === lines.length; }],
+  ['findFrontmatterEnd', ({ body }) => { const lines = body.split('\n'); const result = findFrontmatterEnd(lines); return result >= 0 && result <= lines.length; }],
   ['stripFencedCodeBlocksPreservingLines', ({ body }) => stripFencedCodeBlocksPreservingLines(body).split('\n').length === body.split('\n').length],
 ];
 for (const [name, property] of properties) {
