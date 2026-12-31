@@ -4,7 +4,7 @@ import { stripFencedCodeBlocksPreservingLines } from './dist/core/parsers/spec-s
 import { buildCodeFenceMask } from './dist/core/parsers/code-fence.js';
 import { findFrontmatterEnd, extractRequirementsSection } from './dist/core/parsers/requirement-blocks.js';
 import { diffRequirementBlock } from './dist/utils/requirement-diff.js';
-import { applyLineEnding, detectLineEnding } from './dist/utils/line-endings.js';
+import { applyLineEnding, detectLineEnding, matchLineEnding } from './dist/utils/line-endings.js';
 import { levenshtein } from './dist/utils/match.js';
 import { countTasksFromContent, formatTaskStatus } from './dist/utils/task-progress.js';
 import { isExtensionMetadataKey } from './dist/utils/change-metadata.js';
@@ -168,3 +168,11 @@ const changeNameFailure = findCounterexample(
 );
 if (changeNameFailure) { console.error('validateChangeName', changeNameFailure); process.exitCode = 1; }
 else console.log('validateChangeName: 5000 generated inputs passed');
+
+const matchEndingFailure = findCounterexample(
+  integer => ({ content: Array.from({ length: integer(0, 30) }, () => ['a', '\r', '\n'][integer(0, 2)]).join(''), original: Array.from({ length: integer(0, 20) }, () => ['a', '\r'][integer(0, 1)]).join('') }),
+  ({ content, original }) => matchLineEnding(content, original) === content,
+  { numRuns: 5000 },
+);
+if (matchEndingFailure) { console.error('matchLineEnding', matchEndingFailure); process.exitCode = 1; }
+else console.log('matchLineEnding: 5000 generated inputs passed');
