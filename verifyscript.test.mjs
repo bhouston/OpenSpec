@@ -1,3 +1,4 @@
+import { escapeTomlBasicString, escapeTomlMultilineBasicString } from './dist/core/command-generation/toml.js';
 import { shellSingleQuote } from './dist/core/completions/installers/shell-quote.js';
 import { findCounterexample } from '@verifyscript/core';
 import { hasScenarioBody, containsShallOrMust } from './dist/core/parsers/requirement-text.js';
@@ -202,3 +203,11 @@ const quoteFailure = findCounterexample(
 );
 if (quoteFailure) { console.error('shellSingleQuote', quoteFailure); process.exitCode = 1; }
 else console.log('shellSingleQuote: 5000 generated inputs passed');
+
+const tomlFailure = findCounterexample(
+  integer => ({ value: Array.from({ length: integer(0, 30) }, () => ['a', '"', '\\', '\n', '\r', '\t', '\0'][integer(0, 6)]).join('') }),
+  ({ value }) => { const single = escapeTomlBasicString(value); const multi = escapeTomlMultilineBasicString(value); return !single.includes('\n') && !single.includes('\r') && !single.includes('\t') && !single.includes('\0') && !multi.includes('\r') && !multi.includes('\0') && (value !== '' || (single === '' && multi === '')); },
+  { numRuns: 5000 },
+);
+if (tomlFailure) { console.error('TOML escaping', tomlFailure); process.exitCode = 1; }
+else console.log('TOML escaping: 5000 generated inputs passed');
