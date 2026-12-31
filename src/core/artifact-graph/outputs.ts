@@ -5,8 +5,8 @@ import picomatch from 'picomatch';
 import * as globby from 'tinyglobby';
 import { FileSystemUtils } from '../../utils/file-system.js';
 
-const EXTGLOB_RE = /[!*+?@]\([^(]*\)/u;
-const BRACE_EXPANSION_SEPARATORS_RE = /,|\.\./u;
+const EXTGLOB_RE = /[!*+?@]\([^(]*\)/;
+const BRACE_EXPANSION_SEPARATORS_RE = /,|\.\./;
 const DUPLICATE_SLASH_RE = /(?!^)\/{2,}/gu;
 // Deeply nested braces can overflow a recursive expander. Reject nesting no real
 // artifact pattern needs before brace-expansion or tinyglobby see the pattern.
@@ -57,6 +57,7 @@ function assertBraceNesting(pattern: string): void {
   }
 }
 
+/** @ensures result === (/[*?[]/.test(segment) || /[!+@]\([^(]*\)/.test(segment)) */
 function isDynamicSegment(segment: string): boolean {
   return segment.includes('*') || segment.includes('?') || segment.includes('[')
     || EXTGLOB_RE.test(segment);
@@ -65,12 +66,15 @@ function isDynamicSegment(segment: string): boolean {
 /**
  * Static directory prefix of an expanded pattern, equivalent to the `base`
  * fast-glob's generateTasks used to reject `../` before walking.
+ * @ensures pattern.includes('/') || result === '.'
+ * @ensures !pattern.startsWith('/') || result.startsWith('/')
  */
 function globBase(pattern: string): string {
   const segments = pattern.split('/');
   if (segments.length <= 1) return '.';
   const base: string[] = [];
-  for (const segment of segments.slice(0, -1)) {
+  const parents = segments.slice(0, -1);
+  for (const segment of parents) {
     if (segment === '') continue;
     if (isDynamicSegment(segment)) break;
     base.push(segment);
@@ -91,15 +95,23 @@ function globBase(pattern: string): string {
 const LITERAL_BRACE_OPEN = '\u0000<';
 const LITERAL_BRACE_CLOSE = '\u0000>';
 
+/**
+ * @ensures !result || body.includes(',') || body.includes('..')
+ * @ensures result || !body.startsWith(',') && !body.startsWith('..')
+ */
 function hasTopLevelExpansion(body: string): boolean {
   let depth = 0;
+  /**
+   * @invariant 0 <= index && index <= body.length && 0 <= depth && depth <= index
+   * @invariant index === 0 || !body.startsWith(',') && !body.startsWith('..')
+   */
   for (let index = 0; index < body.length; index += 1) {
     const char = body[index];
     if (char === '{') depth += 1;
     else if (char === '}') depth = Math.max(0, depth - 1);
     else if (depth === 0) {
       if (char === ',') return true;
-      if (char === '.' && body[index + 1] === '.') return true;
+      if (char === '.' && body.charAt(index + 1) === '.') return true;
     }
   }
   return false;
@@ -137,6 +149,7 @@ function findTopLevelExpansion(pattern: string): { pre: string; body: string; po
   return null;
 }
 
+/** @ensures count <= 1024 */
 function assertExpansionBudget(pattern: string, count: number): void {
   if (count <= MAX_BRACE_EXPANSIONS) return;
   // A pattern this wide can run to thousands of characters; quote only its start.

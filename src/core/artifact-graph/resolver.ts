@@ -80,6 +80,8 @@ export function getProjectSchemasDir(projectRoot: string): string {
  * blocked, so discovery must never surface them. Real schema names are
  * kebab-case (no dots), so excluding these dot-bearing temp names can never
  * hide a legitimate schema.
+ * @ensures !/^[a-z0-9-]*$/.test(name) || !result
+ * @ensures result === (/^\.(?:fork|init)-staging-/.test(name) || /\.(?:fork|init)-backup-/.test(name))
  */
 function isOwnedTransientSchemaDir(name: string): boolean {
   return (
