@@ -4,7 +4,7 @@ import { stripFencedCodeBlocksPreservingLines } from './dist/core/parsers/spec-s
 import { buildCodeFenceMask } from './dist/core/parsers/code-fence.js';
 import { findFrontmatterEnd, extractRequirementsSection } from './dist/core/parsers/requirement-blocks.js';
 import { diffRequirementBlock } from './dist/utils/requirement-diff.js';
-import { applyLineEnding } from './dist/utils/line-endings.js';
+import { applyLineEnding, detectLineEnding } from './dist/utils/line-endings.js';
 import { levenshtein } from './dist/utils/match.js';
 
 const chars = ['a', 'Z', '0', ' ', '\t', '\n', '\r', '\u00a0', '\ufeff', '\u0000', '`', '~', '#'];
@@ -14,6 +14,12 @@ const generate = integer => {
   return { body: samples[integer(0, samples.length - 1)] };
 };
 const properties = [
+  ['detectLineEnding', ({ body }) => {
+    const crlf = body.split('\r\n').length - 1;
+    const lf = body.split('\n').length - 1 - crlf;
+    const expected = crlf + lf === 0 ? undefined : crlf >= lf ? '\r\n' : '\n';
+    return detectLineEnding(body) === expected;
+  }],
   ['diffRequirementBlock', ({ body }) => diffRequirementBlock(body, body, 'spec') === ''],
   ['hasScenarioBody', ({ body }) => {
     const result = hasScenarioBody(body);
