@@ -10,7 +10,7 @@ export interface PlanningHomeSummary {
 export interface ActionContext {
   mode: 'repo-local';
   sourceOfTruth: 'repo';
-  planningArtifacts: string[];
+  planningArtifacts: readonly string[];
   linkedContext: Array<{ name: string }>;
   allowedEditRoots: string[];
   requiresAffectedAreaSelection: boolean;
@@ -40,6 +40,10 @@ export interface ActionContextInput {
   store?: { id: string; implementationRoot?: string };
 }
 
+/**
+ * @ensures (result === undefined) === (planningHome === undefined)
+ * @ensures !result || !planningHome || result.root === planningHome.root && result.changesDir === planningHome.changesDir && result.defaultSchema === planningHome.defaultSchema
+ */
 export function summarizePlanningHome(
   planningHome: PlanningHome | undefined
 ): PlanningHomeSummary | undefined {
@@ -55,6 +59,10 @@ export function summarizePlanningHome(
   };
 }
 
+/**
+ * @ensures result.planningArtifacts.length === input.artifactIds.length
+ * @ensures result.constraints.length === 1 && result.allowedEditRoots.includes(input.projectRoot)
+ */
 export function buildActionContext(input: ActionContextInput): ActionContext {
   const scope = editScope(input);
   // Keys stay in the published contract order.
@@ -73,6 +81,10 @@ export function buildActionContext(input: ActionContextInput): ActionContext {
  * A store holds planning artifacts only. The CLI does not route tasks to
  * repos, so it names the declaring project on the current path as the edit
  * root and has the agent ask before going anywhere else (#2013).
+ * @ensures result.constraints.length === 1
+ * @ensures result.allowedEditRoots.includes(input.projectRoot)
+ * @ensures input.store !== undefined || result.allowedEditRoots.length === 1
+ * @ensures !input.store?.implementationRoot || result.allowedEditRoots.length === 2 && result.allowedEditRoots[0] === input.store.implementationRoot
  */
 function editScope(input: ActionContextInput): Pick<ActionContext, 'allowedEditRoots' | 'constraints'> {
   if (!input.store) {
@@ -117,12 +129,14 @@ export interface ChangeNextStep {
 
 /**
  * The next action, if one is available.
- * @ensures result === undefined || result.command.startsWith("openspec instructions ")
- * @ensures result === undefined || result.command.endsWith(" --json")
+ * @ensures (result === undefined) === (!input.allArtifactsComplete && input.artifactStatuses.every((artifact) => artifact.status !== 'ready'))
+ * @ensures result === undefined || result.command.startsWith('openspec instructions ') && result.command.endsWith(' --json')
+ * @ensures result === undefined || result.command.includes(` --change "${input.changeName}"`)
+ * @ensures result === undefined || !input.storeId || result.command.includes(` --store ${input.storeId}`)
  * @ensures result === undefined || result.sentence.includes(result.command)
- * @ensures !input.allArtifactsComplete || result !== undefined
- * @ensures input.artifactStatuses.length !== 0 || input.allArtifactsComplete || result === undefined
- * @ensures input.artifactStatuses.length !== 0 || !input.allArtifactsComplete || (result !== undefined && result.command.startsWith("openspec instructions apply "))
+ * @ensures result === undefined || result.sentence.includes('Run openspec instructions ')
+ * @ensures result === undefined || input.artifactStatuses.length > 0 || result.command.startsWith('openspec instructions apply ')
+ * @ensures result === undefined || input.artifactStatuses.length === 0 || input.artifactStatuses[0].status !== 'ready' || result.command.includes(` ${input.artifactStatuses[0].id} `)
  */
 export function resolveNextStep(input: ChangeNextStepsInput): ChangeNextStep | undefined {
   const readyArtifact = input.artifactStatuses.find((artifact) => artifact.status === 'ready');
@@ -144,7 +158,10 @@ export function resolveNextStep(input: ChangeNextStepsInput): ChangeNextStep | u
   return undefined;
 }
 
-/** @ensures result.length <= 1 */
+/**
+ * @ensures result.length === (input.allArtifactsComplete || input.artifactStatuses.some((artifact) => artifact.status === 'ready') ? 1 : 0)
+ * @ensures result.every((step) => step.includes('Run openspec instructions '))
+ */
 export function buildNextSteps(input: ChangeNextStepsInput): string[] {
   const step = resolveNextStep(input);
   return step ? [step.sentence] : [];

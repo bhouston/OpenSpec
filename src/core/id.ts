@@ -2,8 +2,13 @@
  * The one kebab id grammar. Store ids, change ids, and legacy initiative ids
  * all share it.
  */
-export const KEBAB_ID_REGEX = /^[a-z0-9]+(?:-[a-z0-9]+)*$/u;
+export const KEBAB_ID_REGEX = Object.freeze(/^[a-z0-9]+(?:-[a-z0-9]+)*$/);
 
+/**
+ * @ensures !result || /^[a-z0-9-]+$/.test(value) && !value.includes('--')
+ * @ensures !result || !value.startsWith('-') && !value.endsWith('-')
+ * @ensures result || !/^[a-z0-9]+$/.test(value)
+ */
 export function isKebabId(value: string): boolean {
   return KEBAB_ID_REGEX.test(value);
 }

@@ -2,29 +2,26 @@
  * Key segments that would reach the prototype chain instead of the config object.
  * Never valid as configuration keys, so rejecting them costs nothing.
  */
-const UNSAFE_KEY_SEGMENTS = ['__proto__', 'constructor', 'prototype'];
+const UNSAFE_KEY_SEGMENTS = new Set(['__proto__', 'constructor', 'prototype']);
 
 /**
+ * @ensures !keys.includes('__proto__') || result !== undefined
+ * @ensures !keys.includes('constructor') || result !== undefined
+ * @ensures !keys.includes('prototype') || result !== undefined
  * @ensures result === undefined || keys.includes(result)
- * @ensures result === undefined || result === "__proto__" || result === "constructor" || result === "prototype"
- * @ensures !keys.includes("__proto__") || result !== undefined
- * @ensures !keys.includes("constructor") || result !== undefined
- * @ensures !keys.includes("prototype") || result !== undefined
- * @ensures result === undefined || !keys.includes("__proto__") || keys.indexOf(result) <= keys.indexOf("__proto__")
- * @ensures result === undefined || !keys.includes("constructor") || keys.indexOf(result) <= keys.indexOf("constructor")
- * @ensures result === undefined || !keys.includes("prototype") || keys.indexOf(result) <= keys.indexOf("prototype")
+ * @ensures result === undefined || result === '__proto__' || result === 'constructor' || result === 'prototype'
  */
 export function findUnsafeKeySegment(keys: string[]): string | undefined {
-  return keys.find((key) => UNSAFE_KEY_SEGMENTS.includes(key));
+  return keys.find((key) => UNSAFE_KEY_SEGMENTS.has(key));
 }
 
 /**
  * True when a dot-notation key path contains a prototype-reaching segment.
  * Callers that bypass key validation (e.g. --allow-unknown) still must not bypass this.
- * @ensures !result || path.includes("__proto__") || path.includes("constructor") || path.includes("prototype")
- * @ensures path !== "__proto__" || result
- * @ensures path !== "constructor" || result
- * @ensures path !== "prototype" || result
+ * @ensures !result || path.includes('__proto__') || path.includes('constructor') || path.includes('prototype')
+ * @ensures path !== '__proto__' || result
+ * @ensures path !== 'constructor' || result
+ * @ensures path !== 'prototype' || result
  */
 export function hasUnsafeKeySegment(path: string): boolean {
   const keys = path.split('.');

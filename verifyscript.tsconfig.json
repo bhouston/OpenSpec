@@ -1,18 +1,15 @@
 {
   "extends": "./tsconfig.json",
   "include": [
-    "src/core/parsers/requirement-text.ts",
-    "src/core/parsers/requirement-blocks.ts",
-    "src/utils/requirement-diff.ts",
-    "src/utils/line-endings.ts",
-    "src/utils/command-references.ts",
-    "src/core/command-generation/invocation.ts",
-    "src/utils/file-system.ts",
+    "src/core/parsers/**/*",
+    "src/core/validation/**/*",
+    "src/utils/**/*",
+    "src/core/artifact-graph/**/*",
+    "src/core/change-metadata/**/*",
+    "src/core/completions/**/*",
+    "src/core/command-generation/**/*",
     "src/core/id.ts",
-    "src/utils/nested-change.ts",
-    "src/core/completions/installers/shell-quote.ts",
-    "src/core/change-status-policy.ts",
     "src/core/config-values.ts",
-    "src/core/validation/task-checkboxes.ts"
+    "src/core/change-status-policy.ts"
   ]
 }
