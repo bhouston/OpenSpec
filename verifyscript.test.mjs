@@ -15,6 +15,7 @@ import { FileSystemUtils } from './dist/utils/file-system.js';
 import { MarkdownParser } from './dist/core/parsers/markdown-parser.js';
 import { describeNestedChange } from './dist/utils/nested-change.js';
 import { validateChangeName } from './dist/utils/change-utils.js';
+import { isCiEnvironment } from './dist/utils/ci.js';
 
 const chars = ['a', 'Z', '0', ' ', '\t', '\n', '\r', '\u00a0', '\ufeff', '\u0000', '`', '~', '#'];
 const generate = integer => {
@@ -176,3 +177,11 @@ const matchEndingFailure = findCounterexample(
 );
 if (matchEndingFailure) { console.error('matchLineEnding', matchEndingFailure); process.exitCode = 1; }
 else console.log('matchLineEnding: 5000 generated inputs passed');
+
+const ciFailure = findCounterexample(
+  integer => ({ value: [undefined, '', 'false', '0', 'no', 'off', ' true ', 'YES', 'unknown'][integer(0, 8)] }),
+  ({ value }) => isCiEnvironment({ CI: value }) === (value !== undefined && !['', 'false', '0', 'no', 'off'].includes(value.trim().toLowerCase())),
+  { numRuns: 5000 },
+);
+if (ciFailure) { console.error('isCiEnvironment', ciFailure); process.exitCode = 1; }
+else console.log('isCiEnvironment: 5000 generated inputs passed');
