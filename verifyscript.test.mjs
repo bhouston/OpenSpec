@@ -6,6 +6,7 @@ import { findFrontmatterEnd, extractRequirementsSection } from './dist/core/pars
 import { diffRequirementBlock } from './dist/utils/requirement-diff.js';
 import { applyLineEnding, detectLineEnding } from './dist/utils/line-endings.js';
 import { levenshtein } from './dist/utils/match.js';
+import { countTasksFromContent } from './dist/utils/task-progress.js';
 
 const chars = ['a', 'Z', '0', ' ', '\t', '\n', '\r', '\u00a0', '\ufeff', '\u0000', '`', '~', '#'];
 const generate = integer => {
@@ -63,3 +64,11 @@ const distanceFailure = findCounterexample(
 );
 if (distanceFailure) { console.error('levenshtein', distanceFailure); process.exitCode = 1; }
 else console.log('levenshtein: 5000 generated inputs passed');
+
+const taskFailure = findCounterexample(
+  integer => ({ lines: Array.from({ length: integer(0, 12) }, () => ['- [ ] todo', '- [x] done', 'continuation', '', '# heading'][integer(0, 4)]) }),
+  ({ lines }) => { const content = lines.join('\n'); const result = countTasksFromContent(content); return result.total === lines.filter(line => line.startsWith('- [')).length && result.completed === lines.filter(line => line === '- [x] done').length && result.completed <= result.total; },
+  { numRuns: 5000 },
+);
+if (taskFailure) { console.error('countTasksFromContent', taskFailure); process.exitCode = 1; }
+else console.log('countTasksFromContent: 5000 generated inputs passed');
