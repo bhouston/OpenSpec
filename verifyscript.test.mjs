@@ -14,6 +14,7 @@ import { formatCommandInvocation, needsInvocationRewrite } from './dist/core/com
 import { FileSystemUtils } from './dist/utils/file-system.js';
 import { MarkdownParser } from './dist/core/parsers/markdown-parser.js';
 import { describeNestedChange } from './dist/utils/nested-change.js';
+import { validateChangeName } from './dist/utils/change-utils.js';
 
 const chars = ['a', 'Z', '0', ' ', '\t', '\n', '\r', '\u00a0', '\ufeff', '\u0000', '`', '~', '#'];
 const generate = integer => {
@@ -159,3 +160,11 @@ const commandFailure = findCounterexample(
 );
 if (commandFailure) { console.error('transformCommandInvocations', commandFailure); process.exitCode = 1; }
 else console.log('transformCommandInvocations: 5000 generated inputs passed');
+
+const changeNameFailure = findCounterexample(
+  integer => { const random = Array.from({ length: integer(0, 220) }, () => ['a', 'B', '0', '-', '_', ' '][integer(0, 5)]).join(''); return { name: [random, 'valid-change', '100-add', '', 'bad--name'][integer(0, 4)] }; },
+  ({ name }) => { const result = validateChangeName(name); return !result.valid || (name.length > 0 && name.length <= 200 && isKebabId(name)); },
+  { numRuns: 5000 },
+);
+if (changeNameFailure) { console.error('validateChangeName', changeNameFailure); process.exitCode = 1; }
+else console.log('validateChangeName: 5000 generated inputs passed');
