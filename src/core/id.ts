@@ -49,7 +49,7 @@ export function folderStyleNameProblem(
     return `${label} must not be '${value}'`;
   }
 
-  if (/[\\/]/u.test(value)) {
+  if (/[\\/]/.test(value)) {
     return `${label} must not contain path separators`;
   }
 
