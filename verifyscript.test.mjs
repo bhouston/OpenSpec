@@ -1,3 +1,4 @@
+import { isAvailableMember } from './dist/core/working-set.js';
 import { findTaskNumberingIssues } from './dist/core/validation/task-numbering.js';
 import { formatLocalDate } from './dist/utils/date.js';
 import { escapeYamlValue, formatTagsArray } from './dist/core/command-generation/yaml.js';
@@ -238,3 +239,11 @@ const numberingFailure = findCounterexample(
 );
 if (numberingFailure) { console.error('findTaskNumberingIssues', numberingFailure); process.exitCode = 1; }
 else console.log('findTaskNumberingIssues: 5000 generated inputs passed');
+
+const availabilityFailure = findCounterexample(
+  integer => ({ hasPath: integer(0, 1) === 1, hasStatus: integer(0, 1) === 1 }),
+  ({ hasPath, hasStatus }) => isAvailableMember({ role: 'referenced_store', id: 'sample', path: hasPath ? '/x' : undefined, status: hasStatus ? [{ severity: 'error', code: 'sample', message: 'sample' }] : [] }) === (hasPath && !hasStatus),
+  { numRuns: 5000 },
+);
+if (availabilityFailure) { console.error('isAvailableMember', availabilityFailure); process.exitCode = 1; }
+else console.log('isAvailableMember: 5000 generated inputs passed');
