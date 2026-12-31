@@ -197,7 +197,7 @@ export const NESTED_CHANGE_ISSUE_MARKER = 'is not a change: it is a folder wrapp
 
 /** Flattens a namespace path into the change name OpenSpec would accept. */
 function flatten(nestedId: string): string {
-  return nestedId.split('/').join('-');
+  return nestedId.replace(/\//g, '-');
 }
 
 /**
