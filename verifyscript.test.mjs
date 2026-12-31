@@ -1,3 +1,4 @@
+import { findMissingTaskCheckboxIssues } from './dist/core/validation/task-checkboxes.js';
 import { isAvailableMember } from './dist/core/working-set.js';
 import { findTaskNumberingIssues } from './dist/core/validation/task-numbering.js';
 import { formatLocalDate } from './dist/utils/date.js';
@@ -247,3 +248,11 @@ const availabilityFailure = findCounterexample(
 );
 if (availabilityFailure) { console.error('isAvailableMember', availabilityFailure); process.exitCode = 1; }
 else console.log('isAvailableMember: 5000 generated inputs passed');
+
+const checkboxFailure = findCounterexample(
+  integer => ({ documents: Array.from({ length: integer(1, 8) }, (_, i) => ({ path: 'task-' + i, content: ['- [ ] task', '- [x] task', '- item', 'prose', ''][integer(0, 4)] })) }),
+  ({ documents }) => { const result = findMissingTaskCheckboxIssues(documents); return !documents.some(doc => doc.content === '- [ ] task' || doc.content === '- [x] task') || result.length === 0; },
+  { numRuns: 5000 },
+);
+if (checkboxFailure) { console.error('findMissingTaskCheckboxIssues', checkboxFailure); process.exitCode = 1; }
+else console.log('findMissingTaskCheckboxIssues: 5000 generated inputs passed');
