@@ -1,5 +1,21 @@
 # VerifyScript checks
 
-Install dependencies with `pnpm install --frozen-lockfile --ignore-scripts`, then run `pnpm verify`. With VerifyScript 0.0.24, the check verifies fifteen functions with no diagnostics. The contracts cover scenario-body detection, selected line-ending normalization guarantees, preservation when ensuring a trailing newline, selected line-ending conversion guarantees, tools that use natural-language skill references, command invocation spelling, next-step selection guarantees, unsafe key detection, front-matter boundary checks, shell quoting, folder-name validation, path separator conversion, and nested-change name flattening. A passing check applies to the stated contracts only; most of the project is not checked.
+```sh
+pnpm install --frozen-lockfile
+pnpm verify
+```
 
-To run the additional generated-input checks, build first with `pnpm build`, then run `node verifyscript.test.mjs`. These checks sample inputs and do not establish a proof.
+The check verifies 141 functions with VerifyScript 0.0.24 and ends with no diagnostics. It covers the files that `verifyscript.tsconfig.json` lists:
+
+- `src/core/parsers`: code fences, requirement and scenario headers, the sections of a delta and the texts of requirements.
+- `src/core/validation`: front matter, indentation, placeholders and scenario counts.
+- `src/core/artifact-graph`: glob patterns and the order of artifacts.
+- `src/core/command-generation`: command names, escaping for YAML and TOML, and the command files.
+- `src/core/completions`: the pieces of the completion scripts for Bash, Fish, PowerShell and Zsh, and their escaping.
+- `src/core/change-metadata`: no contracts, because it holds only schemas.
+- `src/utils`: line endings, paths, marker blocks, metadata keys, change names and task status.
+- `src/core/id.ts`, `src/core/config-values.ts` and `src/core/change-status-policy.ts`.
+
+The contracts state only part of what these functions do. Functions without a contract are not checked.
+
+`node verifyscript.test.mjs` checks more functions with generated inputs. Run `pnpm build` first, because it uses the built files. These inputs are samples and not a proof.
