@@ -1,3 +1,4 @@
+import { escapeYamlValue, formatTagsArray } from './dist/core/command-generation/yaml.js';
 import { escapeTomlBasicString, escapeTomlMultilineBasicString } from './dist/core/command-generation/toml.js';
 import { shellSingleQuote } from './dist/core/completions/installers/shell-quote.js';
 import { findCounterexample } from '@verifyscript/core';
@@ -211,3 +212,11 @@ const tomlFailure = findCounterexample(
 );
 if (tomlFailure) { console.error('TOML escaping', tomlFailure); process.exitCode = 1; }
 else console.log('TOML escaping: 5000 generated inputs passed');
+
+const yamlFailure = findCounterexample(
+  integer => ({ value: Array.from({ length: integer(0, 30) }, () => ['a', '"', '\\', '\n', '\r', '\t', '\0'][integer(0, 6)]).join('') }),
+  ({ value }) => { const result = escapeYamlValue(value); return result.startsWith('"') && result.endsWith('"') && !result.includes('\n') && !result.includes('\r') && !result.includes('\0') && formatTagsArray([value]) === '[' + result + ']'; },
+  { numRuns: 5000 },
+);
+if (yamlFailure) { console.error('YAML escaping', yamlFailure); process.exitCode = 1; }
+else console.log('YAML escaping: 5000 generated inputs passed');
