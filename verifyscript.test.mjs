@@ -268,7 +268,7 @@ if (nextStepsFailure) { console.error('buildNextSteps', nextStepsFailure); proce
 else console.log('buildNextSteps: 5000 generated inputs passed');
 
 const purposeFailure = findCounterexample(
-  integer => ({ overview: ['', 'A useful purpose.', 'The budget is TBD pending tests.', 'Written text.'][integer(0, 3)] }),
+  integer => ({ overview: ['A useful purpose. ', 'The budget is TBD pending tests. ', 'Written text. '][integer(0, 2)] + Array.from({ length: integer(0, 30) }, () => ['a', 'b', ' ', '.', '0'][integer(0, 4)]).join('') }),
   ({ overview }) => findPurposePlaceholderIssue(overview) === null,
   { numRuns: 5000 },
 );
