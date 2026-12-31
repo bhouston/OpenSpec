@@ -7,6 +7,23 @@ import {
 import { ZSH_DYNAMIC_HELPERS } from '../templates/zsh-templates.js';
 
 /**
+ * A quoted `_arguments` specification of one flag, from its escaped description and values.
+ * @ensures result.startsWith("'") && result.endsWith("'")
+ * @ensures result.includes(`--${flag.name}`) && result.includes(`[${description}]`)
+ * @ensures flag.takesValue || result.endsWith("]'")
+ */
+function flagSpec(flag: FlagDefinition, description: string, values: string): string {
+  // Handle mutually exclusive short and long forms
+  const option = flag.short
+    ? `'(-${flag.short} --${flag.name})'{-${flag.short},--${flag.name}}'`
+    : `'--${flag.name}`;
+  // Specific values if the flag lists them, or else a generic placeholder
+  const listed = flag.values && flag.values.length > 0 ? `(${values})` : '';
+  const value = flag.takesValue ? `:value:${listed}` : '';
+  return `${option}[${description}]${value}'`;
+}
+
+/**
  * Generates Zsh completion scripts for the OpenSpec CLI.
  * Follows Zsh completion system conventions using the _openspec function.
  */
@@ -186,35 +203,8 @@ compdef _openspec openspec
    * Generate flag specification for _arguments
    */
   private generateFlagSpec(flag: FlagDefinition): string {
-    const parts: string[] = [];
-
-    // Handle mutually exclusive short and long forms
-    if (flag.short) {
-      parts.push(`'(-${flag.short} --${flag.name})'{-${flag.short},--${flag.name}}'`);
-    } else {
-      parts.push(`'--${flag.name}`);
-    }
-
-    // Add description
-    const escapedDesc = this.escapeDescription(flag.description);
-    parts.push(`[${escapedDesc}]`);
-
-    // Add value completion if flag takes a value
-    if (flag.takesValue) {
-      if (flag.values && flag.values.length > 0) {
-        // Provide specific value completions
-        const valueList = flag.values.map(v => this.escapeValue(v)).join(' ');
-        parts.push(`:value:(${valueList})`);
-      } else {
-        // Generic value placeholder
-        parts.push(':value:');
-      }
-    }
-
-    // Close the quote (needed for both short and long forms)
-    parts.push("'");
-
-    return parts.join('');
+    const values = (flag.values ?? []).map(v => this.escapeValue(v)).join(' ');
+    return flagSpec(flag, this.escapeDescription(flag.description), values);
   }
 
   /**

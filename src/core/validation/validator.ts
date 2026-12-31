@@ -1073,13 +1073,15 @@ export class Validator {
     return report.valid;
   }
 
+  /** @ensures result !== '' */
   private extractRequirementText(blockRaw: string): string | undefined {
     // Delegate to the shared, fence-/metadata-/multi-line-aware body reader.
     // Validation intentionally does not use the parser/display header-title
     // fallback for canonical `### Requirement:` blocks: #1280 requires a
     // SHALL/MUST that appears only in the header to receive the body-keyword
     // hint. Line 0 is the `### Requirement: ...` header.
-    const [, ...bodyLines] = blockRaw.split('\n');
+    const lines = blockRaw.split('\n');
+    const bodyLines = lines.slice(1);
     return extractRequirementBodyShared(bodyLines) || undefined;
   }
 
