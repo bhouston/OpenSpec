@@ -7,6 +7,22 @@ import {
 import { BASH_DYNAMIC_HELPERS } from '../templates/bash-templates.js';
 
 /**
+ * The long and short names of the flags that take a value.
+ * @requires flags.length < 2 ** 31
+ * @ensures flags.length > 0 || result.length === 0
+ * @ensures result.length <= 2 * flags.length
+ */
+function generateValueFlagCases(flags: readonly FlagDefinition[]): readonly string[] {
+  const cases: string[] = [];
+  for (const flag of flags) {
+    if (!flag.takesValue) continue;
+    cases.push(`--${flag.name}`);
+    if (flag.short) cases.push(`-${flag.short}`);
+  }
+  return cases;
+}
+
+/**
  * Generates Bash completion scripts for the OpenSpec CLI.
  * Follows Bash completion conventions using complete builtin and COMPREPLY array.
  */
@@ -203,7 +219,7 @@ complete -F _openspec_completion openspec
     indent: string
   ): string[] {
     const lines: string[] = [];
-    const valueFlagCases = this.generateValueFlagCases(flags);
+    const valueFlagCases = generateValueFlagCases(flags);
 
     if (valueFlagCases.length > 0) {
       lines.push(`${indent}case "$prev" in`);
@@ -245,21 +261,6 @@ complete -F _openspec_completion openspec
     lines.push(`${indent}esac`);
 
     return lines;
-  }
-
-  /**
-   * @requires flags.length < 2 ** 31
-   * @ensures flags.length > 0 || result.length === 0
-   * @ensures result.length <= 2 * flags.length
-   */
-  private generateValueFlagCases(flags: readonly FlagDefinition[]): readonly string[] {
-    const cases: string[] = [];
-    for (const flag of flags) {
-      if (!flag.takesValue) continue;
-      cases.push(`--${flag.name}`);
-      if (flag.short) cases.push(`-${flag.short}`);
-    }
-    return cases;
   }
 
   private generateIndexedPositionalCase(

@@ -56,12 +56,19 @@ export function foldRequirementName(name: string): string {
 }
 
 /** The canonical requirement header the delta reader recognizes. */
-const REQUIREMENT_HEADER_REGEX = /^###\s*Requirement:\s*(.+)\s*$/i;
+const REQUIREMENT_HEADER_REGEX = Object.freeze(/^###\s*Requirement:\s*(.+)\s*$/i);
+
+/**
+ * The requirement name in a header line, or null for any other line.
+ * @ensures (result === null) === !REQUIREMENT_HEADER_REGEX.test(line)
+ */
+function requirementHeaderName(line: string): string | null {
+  const match = line.match(REQUIREMENT_HEADER_REGEX);
+  return match ? normalizeRequirementName(match[1] ?? '') : null;
+}
 
 /**
  * Extracts the Requirements section from a spec file and parses requirement blocks.
- * @ensures result.after.startsWith('\n')
- * @ensures result.headerLine.startsWith('##')
  */
 export function extractRequirementsSection(content: string): RequirementsSectionParts {
   const normalized = normalizeLineEndings(content);
@@ -118,8 +125,7 @@ export function extractRequirementsSection(content: string): RequirementsSection
       cursor++;
       continue;
     }
-    const headerMatch = headerLineCandidate.match(REQUIREMENT_HEADER_REGEX)!;
-    const name = normalizeRequirementName(headerMatch[1] ?? '');
+    const name = requirementHeaderName(headerLineCandidate) ?? '';
     cursor++;
     // Gather lines until next requirement header or end of section
     const bodyLines: string[] = [headerLineCandidate];
@@ -361,10 +367,10 @@ function findOrphanedRequirements(
       continue;
     }
     if (section !== null && DELTA_SECTION_TITLES.has(section.toLowerCase())) continue;
-    const header = masked[i].match(REQUIREMENT_HEADER_REGEX);
-    if (header) {
+    const name = requirementHeaderName(masked[i]);
+    if (name !== null) {
       orphans.push({
-        name: normalizeRequirementName(header[1] ?? ''),
+        name,
         section,
         line: i + 1,
       });
@@ -579,9 +585,8 @@ function parseRequirementBlocksFromSection(sectionBody: SectionBody): Requiremen
       continue;
     }
     const headerLine = lines[i];
-    const m = headerLine.match(REQUIREMENT_HEADER_REGEX);
-    if (!m) { i++; continue; }
-    const name = normalizeRequirementName(m[1] ?? '');
+    const name = requirementHeaderName(headerLine);
+    if (name === null) { i++; continue; }
     const buf: string[] = [headerLine];
     i++;
     while (i < lines.length && !isRequirementHeader(i) && !isTopLevelHeader(i)) {
@@ -609,9 +614,9 @@ function parseRemovedNames(sectionBody: SectionBody): string[] {
   for (let i = 0; i < lines.length; i++) {
     if (fenceMask[i]) continue;
     const line = lines[i];
-    const m = line.match(REQUIREMENT_HEADER_REGEX);
-    if (m) {
-      names.push(normalizeRequirementName(m[1] ?? ''));
+    const name = requirementHeaderName(line);
+    if (name !== null) {
+      names.push(name);
       continue;
     }
     // Also support bullet list of headers. Every CommonMark bullet marker

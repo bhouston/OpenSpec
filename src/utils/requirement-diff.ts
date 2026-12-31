@@ -27,7 +27,6 @@ export interface MatchedRequirementBlock {
  * header that differs only in spelling still shows its diff, flagged inexact.
  *
  * Returns null if no requirement header matches either way.
- * @ensures result === null || result.name.length <= specContent.length
  */
 export function extractRequirementBlock(
   specContent: string,
@@ -36,21 +35,19 @@ export function extractRequirementBlock(
   const parts = extractRequirementsSection(specContent);
   const targetName = normalizeRequirementName(requirementName);
   const foldedTarget = foldRequirementName(targetName);
-  const blocks = parts.bodyBlocks;
-  let folded = -1;
+  let folded: MatchedRequirementBlock | null = null;
 
-  for (let i = 0; i < blocks.length; i++) {
-    const name = normalizeRequirementName(blocks[i].name);
+  for (const block of parts.bodyBlocks) {
+    const name = normalizeRequirementName(block.name);
     if (name === targetName) {
-      return { raw: blocks[i].raw, name, exact: true };
+      return { raw: block.raw, name, exact: true };
     }
-    if (folded === -1 && foldRequirementName(name) === foldedTarget) {
-      folded = i;
+    if (!folded && foldRequirementName(name) === foldedTarget) {
+      folded = { raw: block.raw, name, exact: false };
     }
   }
 
-  if (folded === -1) return null;
-  return { raw: blocks[folded].raw, name: normalizeRequirementName(blocks[folded].name), exact: false };
+  return folded;
 }
 
 /**

@@ -10,11 +10,16 @@ import { escapeYamlValue, formatTagsArray } from './dist/core/command-generation
 import { escapeTomlBasicString, escapeTomlMultilineBasicString } from './dist/core/command-generation/toml.js';
 import { shellSingleQuote } from './dist/core/completions/installers/shell-quote.js';
 import { findCounterexample } from '@verifyscript/core';
-import { hasScenarioBody, containsShallOrMust } from './dist/core/parsers/requirement-text.js';
+import {
+  hasScenarioBody, containsShallOrMust, countScenarios, countEmptyScenarios, extractRequirementBody, extractRequirementText, scenarioStepCoverage,
+} from './dist/core/parsers/requirement-text.js';
 import { stripFencedCodeBlocksPreservingLines } from './dist/core/parsers/spec-structure.js';
 import { buildCodeFenceMask } from './dist/core/parsers/code-fence.js';
-import { findFrontmatterEnd, extractRequirementsSection } from './dist/core/parsers/requirement-blocks.js';
-import { diffRequirementBlock } from './dist/utils/requirement-diff.js';
+import {
+  findFrontmatterEnd, extractRequirementsSection, stripClosingSequence, normalizeRequirementName, foldRequirementName, isUnrecognizedDeltaSection,
+  parseDeltaSpec, diffScenarioNames, findMissingCurrentScenarios, describeScenarioBalance, scenarioNameFromHeaderText, isScenarioLabeledHeader, parseScenarioBlocks,
+} from './dist/core/parsers/requirement-blocks.js';
+import { buildRenameMap, diffRequirementBlock } from './dist/utils/requirement-diff.js';
 import { applyLineEnding, detectLineEnding, matchLineEnding } from './dist/utils/line-endings.js';
 import { levenshtein, nearestMatches } from './dist/utils/match.js';
 import { countTasksFromContent, formatTaskStatus } from './dist/utils/task-progress.js';
@@ -300,3 +305,68 @@ const unsafePathFailure = findCounterexample(
 );
 if (unsafePathFailure) { console.error('hasUnsafeKeySegment', unsafePathFailure); process.exitCode = 1; }
 else console.log('hasUnsafeKeySegment: 5000 generated inputs passed');
+
+// The Markdown readers, with lines that mix headers, fences, bullets and text.
+const markdownLines = [
+  'text', '', ' ', '```', '~~~~', '```ts', '## ADDED Requirements', '## Purpose', '### Requirement: A', '### Requirement: B ##',
+  '### Other', '#### Scenario: s', '#### Scenario: t #', '##### Note', '- a step', '- **WHEN** x', '**THEN** y', 'The system SHALL work', '# Title',
+];
+const lineList = integer => Array.from({ length: integer(0, 12) }, () => markdownLines[integer(0, markdownLines.length - 1)]);
+const textOf = integer => lineList(integer).join(['\n', '\r\n', '\r'][integer(0, 2)]);
+const word = integer => Array.from({ length: integer(0, 12) }, () => [' ', '\t', '#', 'a', 'C', ':', '`', 'Scenario:', '\u00a0'][integer(0, 8)]).join('');
+const block = raw => ({ headerLine: '### Requirement: A', name: 'A', raw });
+const heading = lines => lines.some((line) => /^####\s/.test(line));
+const readers = [
+  ['buildCodeFenceMask', integer => ({ lines: lineList(integer) }), ({ lines }) => {
+    const result = buildCodeFenceMask(lines);
+    return result.length === lines.length && (lines.some((line) => /^\s*(?:`{3}|~{3})/.test(line)) || result.every((masked) => !masked));
+  }],
+  ['stripClosingSequence', integer => ({ title: word(integer) }), ({ title }) => {
+    const result = stripClosingSequence(title);
+    return (/[ \t]#+[ \t]*$/.test(title) || result === title.trim()) && result.length <= title.length && !/^\s|\s$/.test(result);
+  }],
+  ['normalizeRequirementName and foldRequirementName', integer => ({ name: word(integer) }), ({ name }) =>
+    (name.includes('#') || normalizeRequirementName(name) === name.trim()) && (!/^[a-z]*$/.test(name) || foldRequirementName(name) === name)],
+  ['extractRequirementText', integer => ({ title: word(integer), lines: lineList(integer) }), ({ title, lines }) => {
+    const text = extractRequirementText(title, lines);
+    const none = lines.length === 0 || /^#{1,6}\s/.test(lines[0]);
+    return (!none || (extractRequirementBody(lines) === '' && text === title.trim())) && (text !== '' || title.trim() === '');
+  }],
+  ['countScenarios and countEmptyScenarios', integer => ({ lines: lineList(integer) }), ({ lines }) =>
+    [countScenarios(lines), countEmptyScenarios(lines)].every((n) => 0 <= n && n <= lines.length && (heading(lines) || n === 0))],
+  ['scenarioNameFromHeaderText', integer => ({ text: word(integer) }), ({ text }) => {
+    const result = scenarioNameFromHeaderText(text);
+    return result.length <= text.length && !/^\s|\s$/.test(result) && (/[#:]/.test(text) || result === text.trim());
+  }],
+  ['isScenarioLabeledHeader', integer => ({ line: '#### ' + word(integer) }), ({ line }) => {
+    const result = isScenarioLabeledHeader(line);
+    return (!result || /Scenario:/i.test(line)) && (result || !/^#### Scenario:/.test(line));
+  }],
+  ['parseScenarioBlocks and scenarioStepCoverage', integer => ({ raw: textOf(integer) }), ({ raw }) => {
+    const steps = scenarioStepCoverage(raw);
+    return /[\r\n]/.test(raw) || (parseScenarioBlocks(raw).length <= 1 && !steps.hasTrigger && !steps.hasOutcome);
+  }],
+  ['diffScenarioNames and describeScenarioBalance', integer => ({ a: textOf(integer), b: textOf(integer) }), ({ a, b }) => {
+    const result = diffScenarioNames(block(a), block(b));
+    const text = describeScenarioBalance(result);
+    return result.missing.length <= result.currentCount && result.added.length <= result.incomingCount &&
+      text.startsWith('The modified block has ') && text.endsWith('.') && (result.added.length > 0 || text.endsWith(' It adds none.')) &&
+      findMissingCurrentScenarios(block(a), block(a)).length === 0;
+  }],
+  ['isUnrecognizedDeltaSection', integer => ({ section: [null, 'ADDED Requirements', 'Requirements', 'Add Requirements', 'Purpose', 'Requirement'][integer(0, 5)] }), ({ section }) => {
+    const result = isUnrecognizedDeltaSection(section);
+    return (!result || (section !== null && /requirements?$/i.test(section))) && (section !== 'ADDED Requirements' || !result) &&
+      ((section !== 'Requirements' && section !== 'Add Requirements') || result);
+  }],
+  ['parseDeltaSpec', integer => ({ text: textOf(integer) }), ({ text }) => {
+    const size = text.split(/\r\n?|\n/).length;
+    const plan = parseDeltaSpec(text);
+    return plan.added.length <= size && plan.skippedHeaders.every((header) => 1 <= header.line && header.line <= size);
+  }],
+  ['buildRenameMap', integer => ({ renames: lineList(integer).map((from) => ({ from, to: 'x' })) }), ({ renames }) => buildRenameMap(renames).size <= renames.length],
+];
+for (const [name, generateInput, property] of readers) {
+  const failure = findCounterexample(generateInput, property, { numRuns: 5000 });
+  if (failure) { console.error(name, failure); process.exitCode = 1; }
+  else console.log(`${name}: 5000 generated inputs passed`);
+}

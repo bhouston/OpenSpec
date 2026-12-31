@@ -7,6 +7,22 @@ import {
 import { POWERSHELL_DYNAMIC_HELPERS } from '../templates/powershell-templates.js';
 
 /**
+ * The long and short names of the flags that take a value.
+ * @requires flags.length < 2 ** 31
+ * @ensures flags.length > 0 || result.length === 0
+ * @ensures result.length <= 2 * flags.length
+ */
+function generateValueFlags(flags: readonly FlagDefinition[]): readonly string[] {
+  const names: string[] = [];
+  for (const flag of flags) {
+    if (!flag.takesValue) continue;
+    names.push(`--${flag.name}`);
+    if (flag.short) names.push(`-${flag.short}`);
+  }
+  return names;
+}
+
+/**
  * Generates PowerShell completion scripts for the OpenSpec CLI.
  * Uses Register-ArgumentCompleter for command completion.
  */
@@ -211,7 +227,7 @@ Register-ArgumentCompleter -CommandName openspec -ScriptBlock $openspecCompleter
     if (caseLines.length === 0) return [];
 
     const lines: string[] = [];
-    const valueFlags = this.generateValueFlags(flags);
+    const valueFlags = generateValueFlags(flags);
 
     if (valueFlags.length > 0) {
       const flagList = valueFlags.map((flag) => `"${flag}"`).join(', ');
@@ -246,21 +262,6 @@ Register-ArgumentCompleter -CommandName openspec -ScriptBlock $openspecCompleter
     lines.push(`${indent}}`);
 
     return lines;
-  }
-
-  /**
-   * @requires flags.length < 2 ** 31
-   * @ensures flags.length > 0 || result.length === 0
-   * @ensures result.length <= 2 * flags.length
-   */
-  private generateValueFlags(flags: readonly FlagDefinition[]): readonly string[] {
-    const names: string[] = [];
-    for (const flag of flags) {
-      if (!flag.takesValue) continue;
-      names.push(`--${flag.name}`);
-      if (flag.short) names.push(`-${flag.short}`);
-    }
-    return names;
   }
 
   /**

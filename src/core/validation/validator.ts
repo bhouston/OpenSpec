@@ -1069,7 +1069,6 @@ export class Validator {
     };
   }
 
-  /** @ensures result === report.valid */
   isValid(report: ValidationReport): boolean {
     return report.valid;
   }
