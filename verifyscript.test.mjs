@@ -1,6 +1,6 @@
 import { isDoNotTrackSet, isTelemetryDisabledByEnv, isTelemetryOptedOutByEnv } from './dist/telemetry/opt-out.js';
 import { findPurposePlaceholderIssue } from './dist/core/validation/purpose-placeholder.js';
-import { buildNextSteps } from './dist/core/change-status-policy.js';
+import { buildNextSteps, resolveNextStep } from './dist/core/change-status-policy.js';
 import { findMissingTaskCheckboxIssues } from './dist/core/validation/task-checkboxes.js';
 import { isAvailableMember } from './dist/core/working-set.js';
 import { findTaskNumberingIssues } from './dist/core/validation/task-numbering.js';
@@ -262,7 +262,7 @@ else console.log('findMissingTaskCheckboxIssues: 5000 generated inputs passed');
 
 const nextStepsFailure = findCounterexample(
   integer => ({ artifactStatuses: Array.from({ length: integer(0, 8) }, (_, i) => ({ id: 'a' + i, status: ['done', 'skipped', 'ready', 'blocked'][integer(0, 3)] })), allArtifactsComplete: integer(0, 1) === 1 }),
-  input => buildNextSteps({ ...input, changeName: 'demo' }).length <= 1,
+  input => { const full = { ...input, changeName: 'demo' }; const step = resolveNextStep(full); const ready = input.artifactStatuses.find(artifact => artifact.status === 'ready'); return buildNextSteps(full).length <= 1 && (ready ? step?.command === 'openspec instructions ' + ready.id + ' --change \"demo\" --json' : input.allArtifactsComplete ? step?.command === 'openspec instructions apply --change \"demo\" --json' : step === undefined); },
   { numRuns: 5000 },
 );
 if (nextStepsFailure) { console.error('buildNextSteps', nextStepsFailure); process.exitCode = 1; }
