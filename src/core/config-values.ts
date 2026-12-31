@@ -4,6 +4,16 @@
  */
 const UNSAFE_KEY_SEGMENTS = ['__proto__', 'constructor', 'prototype'];
 
+/**
+ * @ensures result === undefined || keys.includes(result)
+ * @ensures result === undefined || result === "__proto__" || result === "constructor" || result === "prototype"
+ * @ensures !keys.includes("__proto__") || result !== undefined
+ * @ensures !keys.includes("constructor") || result !== undefined
+ * @ensures !keys.includes("prototype") || result !== undefined
+ * @ensures result === undefined || !keys.includes("__proto__") || keys.indexOf(result) <= keys.indexOf("__proto__")
+ * @ensures result === undefined || !keys.includes("constructor") || keys.indexOf(result) <= keys.indexOf("constructor")
+ * @ensures result === undefined || !keys.includes("prototype") || keys.indexOf(result) <= keys.indexOf("prototype")
+ */
 export function findUnsafeKeySegment(keys: string[]): string | undefined {
   return keys.find((key) => UNSAFE_KEY_SEGMENTS.includes(key));
 }

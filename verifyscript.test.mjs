@@ -1,3 +1,4 @@
+import { findUnsafeKeySegment } from './dist/core/config-values.js';
 import { isDoNotTrackSet, isTelemetryDisabledByEnv, isTelemetryOptedOutByEnv } from './dist/telemetry/opt-out.js';
 import { findPurposePlaceholderIssue } from './dist/core/validation/purpose-placeholder.js';
 import { buildNextSteps, resolveNextStep } from './dist/core/change-status-policy.js';
@@ -283,3 +284,11 @@ const telemetryFailure = findCounterexample(
 );
 if (telemetryFailure) { console.error('telemetry opt-out', telemetryFailure); process.exitCode = 1; }
 else console.log('telemetry opt-out: 5000 generated inputs passed');
+
+const unsafeKeyFailure = findCounterexample(
+  integer => ({ keys: Array.from({ length: integer(0, 15) }, () => ['safe', '', '__proto__', 'constructor', 'prototype', 'other'][integer(0, 5)]) }),
+  ({ keys }) => { const result = findUnsafeKeySegment(keys); return (result === undefined || keys.includes(result)) && (result === undefined || result === '__proto__' || result === 'constructor' || result === 'prototype') && (!keys.includes('__proto__') || result !== undefined) && (!keys.includes('constructor') || result !== undefined) && (!keys.includes('prototype') || result !== undefined) && (result === undefined || !keys.includes('__proto__') || keys.indexOf(result) <= keys.indexOf('__proto__')) && (result === undefined || !keys.includes('constructor') || keys.indexOf(result) <= keys.indexOf('constructor')) && (result === undefined || !keys.includes('prototype') || keys.indexOf(result) <= keys.indexOf('prototype')); },
+  { numRuns: 5000 },
+);
+if (unsafeKeyFailure) { console.error('findUnsafeKeySegment', unsafeKeyFailure); process.exitCode = 1; }
+else console.log('findUnsafeKeySegment: 5000 generated inputs passed');
