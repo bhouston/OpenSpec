@@ -5,7 +5,7 @@ import { buildCodeFenceMask } from './dist/core/parsers/code-fence.js';
 import { findFrontmatterEnd, extractRequirementsSection } from './dist/core/parsers/requirement-blocks.js';
 import { diffRequirementBlock } from './dist/utils/requirement-diff.js';
 import { applyLineEnding, detectLineEnding, matchLineEnding } from './dist/utils/line-endings.js';
-import { levenshtein } from './dist/utils/match.js';
+import { levenshtein, nearestMatches } from './dist/utils/match.js';
 import { countTasksFromContent, formatTaskStatus } from './dist/utils/task-progress.js';
 import { isExtensionMetadataKey } from './dist/utils/change-metadata.js';
 import { toKebabCase, isKebabId, folderStyleNameProblem } from './dist/core/id.js';
@@ -185,3 +185,11 @@ const ciFailure = findCounterexample(
 );
 if (ciFailure) { console.error('isCiEnvironment', ciFailure); process.exitCode = 1; }
 else console.log('isCiEnvironment: 5000 generated inputs passed');
+
+const nearestFailure = findCounterexample(
+  integer => ({ input: ['a', '', 'xy'][integer(0, 2)], candidates: Array.from({ length: integer(0, 8) }, () => ['a', 'b', '', 'xy'][integer(0, 3)]), max: integer(0, 8) }),
+  ({ input, candidates, max }) => { const result = nearestMatches(input, candidates, max); return result.length <= candidates.length && result.length <= max && result.every(value => candidates.includes(value)); },
+  { numRuns: 5000 },
+);
+if (nearestFailure) { console.error('nearestMatches', nearestFailure); process.exitCode = 1; }
+else console.log('nearestMatches: 5000 generated inputs passed');
