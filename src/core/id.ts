@@ -38,6 +38,10 @@ export const KEBAB_ID_FIX =
  * description, or null when valid.
  * @ensures (result === null) === (value.length > 0 && value !== '.' && value !== '..' && !value.includes('/') && !value.includes('\\'))
  * @ensures result === null || (result.startsWith(label) && result.length > label.length)
+ * @ensures value.length !== 0 || result === label + ' must not be empty'
+ * @ensures value !== '.' || result === label + " must not be '.'"
+ * @ensures value !== '..' || result === label + " must not be '..'"
+ * @ensures !value.includes('/') && !value.includes('\\') || result === label + ' must not contain path separators'
  */
 export function folderStyleNameProblem(
   value: string,
