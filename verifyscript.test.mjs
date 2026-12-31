@@ -1,3 +1,4 @@
+import { findTaskNumberingIssues } from './dist/core/validation/task-numbering.js';
 import { formatLocalDate } from './dist/utils/date.js';
 import { escapeYamlValue, formatTagsArray } from './dist/core/command-generation/yaml.js';
 import { escapeTomlBasicString, escapeTomlMultilineBasicString } from './dist/core/command-generation/toml.js';
@@ -229,3 +230,11 @@ const dateFailure = findCounterexample(
 );
 if (dateFailure) { console.error('formatLocalDate', dateFailure); process.exitCode = 1; }
 else console.log('formatLocalDate: 5000 generated inputs passed');
+
+const numberingFailure = findCounterexample(
+  integer => ({ documents: Array.from({ length: integer(0, 6) }, () => ({ path: 'tasks.md', content: ['prose', '## unnumbered', '- [ ] plain task', ''][integer(0, 3)] })) }),
+  ({ documents }) => findTaskNumberingIssues(documents).length === 0,
+  { numRuns: 5000 },
+);
+if (numberingFailure) { console.error('findTaskNumberingIssues', numberingFailure); process.exitCode = 1; }
+else console.log('findTaskNumberingIssues: 5000 generated inputs passed');
