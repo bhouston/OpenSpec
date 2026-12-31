@@ -8,6 +8,7 @@
     "src/utils/command-references.ts",
     "src/core/command-generation/invocation.ts",
     "src/utils/file-system.ts",
-    "src/core/id.ts"
+    "src/core/id.ts",
+    "src/utils/nested-change.ts"
   ]
 }

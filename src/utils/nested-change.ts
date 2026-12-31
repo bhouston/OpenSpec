@@ -195,7 +195,13 @@ export async function findNestedChanges(
  */
 export const NESTED_CHANGE_ISSUE_MARKER = 'is not a change: it is a folder wrapping';
 
-/** Flattens a namespace path into the change name OpenSpec would accept. */
+/**
+ * Flattens a namespace path into the change name OpenSpec would accept.
+ * @ensures !result.includes('/')
+ * @ensures nestedId.includes('/') || result === nestedId
+ * @ensures result.length === nestedId.length
+ * @ensures nestedId !== '/' || result === '-'
+ */
 function flatten(nestedId: string): string {
   return nestedId.replace(/\//g, '-');
 }

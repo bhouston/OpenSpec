@@ -13,6 +13,7 @@ import { usesNaturalLanguageSkillReferences } from './dist/utils/command-referen
 import { formatCommandInvocation, needsInvocationRewrite } from './dist/core/command-generation/invocation.js';
 import { FileSystemUtils } from './dist/utils/file-system.js';
 import { MarkdownParser } from './dist/core/parsers/markdown-parser.js';
+import { describeNestedChange } from './dist/utils/nested-change.js';
 
 const chars = ['a', 'Z', '0', ' ', '\t', '\n', '\r', '\u00a0', '\ufeff', '\u0000', '`', '~', '#'];
 const generate = integer => {
@@ -142,3 +143,11 @@ const parserFailure = findCounterexample(
 );
 if (parserFailure) { console.error('MarkdownParser.parseSpec', parserFailure); process.exitCode = 1; }
 else console.log('MarkdownParser.parseSpec and parseChange: 5000 generated inputs passed');
+
+const nestedFailure = findCounterexample(
+  integer => ({ id: Array.from({ length: integer(0, 20) }, () => ['a', '/', '-', 'é', '\ud800'][integer(0, 4)]).join('') }),
+  ({ id }) => describeNestedChange({ name: 'root', nested: [id] }).endsWith(`(for example \"${id.split('/').join('-')}\").`),
+  { numRuns: 5000 },
+);
+if (nestedFailure) { console.error('describeNestedChange', nestedFailure); process.exitCode = 1; }
+else console.log('describeNestedChange: 5000 generated inputs passed');
