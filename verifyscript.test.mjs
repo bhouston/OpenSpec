@@ -10,7 +10,7 @@ import { countTasksFromContent, formatTaskStatus } from './dist/utils/task-progr
 import { isExtensionMetadataKey } from './dist/utils/change-metadata.js';
 import { toKebabCase, isKebabId } from './dist/core/id.js';
 import { usesNaturalLanguageSkillReferences } from './dist/utils/command-references.js';
-import { formatCommandInvocation } from './dist/core/command-generation/invocation.js';
+import { formatCommandInvocation, needsInvocationRewrite } from './dist/core/command-generation/invocation.js';
 
 const chars = ['a', 'Z', '0', ' ', '\t', '\n', '\r', '\u00a0', '\ufeff', '\u0000', '`', '~', '#'];
 const generate = integer => {
@@ -111,8 +111,8 @@ else console.log('usesNaturalLanguageSkillReferences: 5000 generated inputs pass
 
 const invocationFailure = findCounterexample(
   integer => ({ invocation: { style: ['flat', 'namespaced'][integer(0, 1)], prefix: ['/', '@', '', '$'][integer(0, 3)] }, commandId: ['apply', '', 'new', 'a:b'][integer(0, 3)] }),
-  ({ invocation, commandId }) => { const result = formatCommandInvocation(invocation, commandId); return result.startsWith(invocation.prefix) && result.endsWith(commandId) && (invocation.style !== 'namespaced' || result === invocation.prefix + 'opsx:' + commandId) && (invocation.style !== 'flat' || result === invocation.prefix + 'opsx-' + commandId); },
+  ({ invocation, commandId }) => { const result = formatCommandInvocation(invocation, commandId); return needsInvocationRewrite(invocation) === (invocation.style !== 'namespaced' || invocation.prefix !== '/') && result.startsWith(invocation.prefix) && result.endsWith(commandId) && (invocation.style !== 'namespaced' || result === invocation.prefix + 'opsx:' + commandId) && (invocation.style !== 'flat' || result === invocation.prefix + 'opsx-' + commandId); },
   { numRuns: 5000 },
 );
 if (invocationFailure) { console.error('formatCommandInvocation', invocationFailure); process.exitCode = 1; }
-else console.log('formatCommandInvocation: 5000 generated inputs passed');
+else console.log('formatCommandInvocation and needsInvocationRewrite: 5000 generated inputs passed');
