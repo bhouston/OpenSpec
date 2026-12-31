@@ -5,6 +5,7 @@ import { buildCodeFenceMask } from './dist/core/parsers/code-fence.js';
 import { findFrontmatterEnd, extractRequirementsSection } from './dist/core/parsers/requirement-blocks.js';
 import { diffRequirementBlock } from './dist/utils/requirement-diff.js';
 import { applyLineEnding } from './dist/utils/line-endings.js';
+import { levenshtein } from './dist/utils/match.js';
 
 const chars = ['a', 'Z', '0', ' ', '\t', '\n', '\r', '\u00a0', '\ufeff', '\u0000', '`', '~', '#'];
 const generate = integer => {
@@ -48,3 +49,11 @@ const lineEndingFailure = findCounterexample(
 );
 if (lineEndingFailure) { console.error('applyLineEnding', lineEndingFailure); process.exitCode = 1; }
 else console.log('applyLineEnding: 5000 generated inputs passed');
+
+const distanceFailure = findCounterexample(
+  integer => { const make = () => Array.from({ length: integer(0, 12) }, () => ['a', 'b', ' ', '\n'][integer(0, 3)]).join(''); return { a: make(), b: make() }; },
+  ({ a, b }) => levenshtein(a, b) >= 0 && levenshtein(a, a) === 0 && levenshtein(a, b) === levenshtein(b, a) && levenshtein(a, b) >= Math.abs(a.length - b.length),
+  { numRuns: 5000 },
+);
+if (distanceFailure) { console.error('levenshtein', distanceFailure); process.exitCode = 1; }
+else console.log('levenshtein: 5000 generated inputs passed');
