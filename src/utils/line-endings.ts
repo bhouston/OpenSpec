@@ -32,6 +32,9 @@ export function detectLineEnding(content: string): LineEnding | undefined {
  *
  * Normalizes to LF first, so the result is uniform even if the caller passed
  * content that already contained CRLF.
+ * @ensures content.includes('\n') || result === content
+ * @ensures ending !== '\n' || result.length <= content.length
+ * @ensures ending !== '\r\n' || !content.includes('\n') || result.includes('\r\n')
  */
 export function applyLineEnding(content: string, ending: LineEnding): string {
   const normalized = content.replace(/\r\n/g, '\n');

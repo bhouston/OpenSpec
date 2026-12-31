@@ -4,6 +4,7 @@ import { stripFencedCodeBlocksPreservingLines } from './dist/core/parsers/spec-s
 import { buildCodeFenceMask } from './dist/core/parsers/code-fence.js';
 import { findFrontmatterEnd, extractRequirementsSection } from './dist/core/parsers/requirement-blocks.js';
 import { diffRequirementBlock } from './dist/utils/requirement-diff.js';
+import { applyLineEnding } from './dist/utils/line-endings.js';
 
 const chars = ['a', 'Z', '0', ' ', '\t', '\n', '\r', '\u00a0', '\ufeff', '\u0000', '`', '~', '#'];
 const generate = integer => {
@@ -39,3 +40,11 @@ const normalizedFailure = findCounterexample(
 );
 if (normalizedFailure) { console.error('extractRequirementsSection', normalizedFailure); process.exitCode = 1; }
 else console.log('extractRequirementsSection: 5000 generated inputs passed');
+
+const lineEndingFailure = findCounterexample(
+  integer => ({ content: Array.from({ length: integer(0, 20) }, () => ['a', '\r', '\n'][integer(0, 2)]).join(''), ending: ['\n', '\r\n'][integer(0, 1)] }),
+  ({ content, ending }) => { const result = applyLineEnding(content, ending); return (content.includes('\n') || result === content) && (ending !== '\n' || result.length <= content.length) && (ending !== '\r\n' || !content.includes('\n') || result.includes('\r\n')); },
+  { numRuns: 5000 },
+);
+if (lineEndingFailure) { console.error('applyLineEnding', lineEndingFailure); process.exitCode = 1; }
+else console.log('applyLineEnding: 5000 generated inputs passed');
