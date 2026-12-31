@@ -1,3 +1,4 @@
+import { findPurposePlaceholderIssue } from './dist/core/validation/purpose-placeholder.js';
 import { buildNextSteps } from './dist/core/change-status-policy.js';
 import { findMissingTaskCheckboxIssues } from './dist/core/validation/task-checkboxes.js';
 import { isAvailableMember } from './dist/core/working-set.js';
@@ -265,3 +266,11 @@ const nextStepsFailure = findCounterexample(
 );
 if (nextStepsFailure) { console.error('buildNextSteps', nextStepsFailure); process.exitCode = 1; }
 else console.log('buildNextSteps: 5000 generated inputs passed');
+
+const purposeFailure = findCounterexample(
+  integer => ({ overview: ['', 'A useful purpose.', 'The budget is TBD pending tests.', 'Written text.'][integer(0, 3)] }),
+  ({ overview }) => findPurposePlaceholderIssue(overview) === null,
+  { numRuns: 5000 },
+);
+if (purposeFailure) { console.error('findPurposePlaceholderIssue', purposeFailure); process.exitCode = 1; }
+else console.log('findPurposePlaceholderIssue: 5000 generated inputs passed');
