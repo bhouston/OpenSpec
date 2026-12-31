@@ -219,23 +219,24 @@ compdef _openspec openspec
 
   /**
    * Generate positional argument specification
+   * @ensures result.startsWith("'*:") && result.endsWith("'")
+   * @ensures positionalType !== 'path' || result === "'*:path:_files'"
    */
   private generatePositionalSpec(positionalType?: string): string {
-    switch (positionalType) {
-      case 'change-id':
-        return "'*: :_openspec_complete_changes'";
-      case 'spec-id':
-        return "'*: :_openspec_complete_specs'";
-      case 'change-or-spec-id':
-        return "'*: :_openspec_complete_items'";
-      case 'schema-name':
-        return "'*: :_openspec_complete_schemas'";
-      case 'path':
-        return "'*:path:_files'";
-      case 'shell':
-        return "'*:shell:(zsh bash fish powershell)'";
-      default:
-        return "'*: :_default'";
+    if (positionalType === 'change-id') {
+      return "'*: :_openspec_complete_changes'";
+    } else if (positionalType === 'spec-id') {
+      return "'*: :_openspec_complete_specs'";
+    } else if (positionalType === 'change-or-spec-id') {
+      return "'*: :_openspec_complete_items'";
+    } else if (positionalType === 'schema-name') {
+      return "'*: :_openspec_complete_schemas'";
+    } else if (positionalType === 'path') {
+      return "'*:path:_files'";
+    } else if (positionalType === 'shell') {
+      return "'*:shell:(zsh bash fish powershell)'";
+    } else {
+      return "'*: :_default'";
     }
   }
 
@@ -296,6 +297,7 @@ compdef _openspec openspec
 
   /**
    * Escape special characters in descriptions
+   * @ensures /[\\'[\]:]/.test(desc) || result === desc
    */
   private escapeDescription(desc: string): string {
     return desc
@@ -304,12 +306,13 @@ compdef _openspec openspec
       // idiom is close-quote, literal quote, reopen: '\''
       .replace(/'/g, "'\\''")
       .replace(/\[/g, '\\[')
-      .replace(/]/g, '\\]')
+      .replace(/\]/g, '\\]')
       .replace(/:/g, '\\:');
   }
 
   /**
    * Escape special characters in values
+   * @ensures /[\\' ]/.test(value) || result === value
    */
   private escapeValue(value: string): string {
     return value
@@ -320,6 +323,9 @@ compdef _openspec openspec
 
   /**
    * Sanitize command names for use in function names
+   * @ensures result.length === name.length
+   * @ensures !result.includes('-')
+   * @ensures name.includes('-') || result === name
    */
   private sanitizeFunctionName(name: string): string {
     return name.replace(/-/g, '_');

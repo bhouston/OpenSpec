@@ -15,6 +15,7 @@ interface CacheEntry<T> {
  */
 export class CompletionProvider {
   private readonly cacheTTL: number;
+  private readonly projectRoot: string;
   private changeCache: CacheEntry<string[]> | null = null;
   private specCache: CacheEntry<string[]> | null = null;
   private schemaCache: CacheEntry<string[]> | null = null;
@@ -26,10 +27,11 @@ export class CompletionProvider {
    * @param projectRoot - Project root directory (default: process.cwd())
    */
   constructor(
-    private readonly cacheTTLMs: number = 2000,
-    private readonly projectRoot: string = process.cwd()
+    cacheTTLMs: number = 2000,
+    projectRoot: string = process.cwd()
   ) {
     this.cacheTTL = cacheTTLMs;
+    this.projectRoot = projectRoot;
   }
 
   /**
@@ -126,6 +128,7 @@ export class CompletionProvider {
 
   /**
    * Clear all cached data
+   * @ensures this.changeCache === null && this.specCache === null && this.schemaCache === null
    */
   clearCache(): void {
     this.changeCache = null;

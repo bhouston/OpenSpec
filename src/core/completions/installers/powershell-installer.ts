@@ -163,6 +163,8 @@ export class PowerShellInstaller {
    *
    * @param scriptPath - Path to the completion script
    * @returns Configuration content
+   * @ensures result.startsWith('# OpenSpec shell completions configuration\n') && result.endsWith('\n}')
+   * @ensures result.includes('    . "' + scriptPath + '"')
    */
   private generateProfileConfig(scriptPath: string): string {
     return [
