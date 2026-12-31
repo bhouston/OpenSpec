@@ -66,6 +66,12 @@ export function diffRequirementBlock(baseBlock: string | null, deltaBlock: strin
   return formatPatch(patch, OMIT_HEADERS).trimEnd();
 }
 
+/**
+ * @ensures result.endsWith('\n')
+ * @ensures result.startsWith(s)
+ * @ensures result.length <= s.length + 1
+ * @ensures !s.endsWith('\n') || result === s
+ */
 function ensureTrailingNewline(s: string): string {
   return s.endsWith('\n') ? s : s + '\n';
 }

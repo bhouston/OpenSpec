@@ -2,6 +2,7 @@
   "extends": "./tsconfig.json",
   "include": [
     "src/core/parsers/requirement-text.ts",
-    "src/core/parsers/requirement-blocks.ts"
+    "src/core/parsers/requirement-blocks.ts",
+    "src/utils/requirement-diff.ts"
   ]
 }

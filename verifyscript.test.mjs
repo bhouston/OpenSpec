@@ -3,6 +3,7 @@ import { hasScenarioBody, containsShallOrMust } from './dist/core/parsers/requir
 import { stripFencedCodeBlocksPreservingLines } from './dist/core/parsers/spec-structure.js';
 import { buildCodeFenceMask } from './dist/core/parsers/code-fence.js';
 import { findFrontmatterEnd, extractRequirementsSection } from './dist/core/parsers/requirement-blocks.js';
+import { diffRequirementBlock } from './dist/utils/requirement-diff.js';
 
 const chars = ['a', 'Z', '0', ' ', '\t', '\n', '\r', '\u00a0', '\ufeff', '\u0000', '`', '~', '#'];
 const generate = integer => {
@@ -11,6 +12,7 @@ const generate = integer => {
   return { body: samples[integer(0, samples.length - 1)] };
 };
 const properties = [
+  ['diffRequirementBlock', ({ body }) => diffRequirementBlock(body, body, 'spec') === ''],
   ['hasScenarioBody', ({ body }) => {
     const result = hasScenarioBody(body);
     return (!/^\s*$/.test(body) || !result) && (!/\S/.test(body) || result);
