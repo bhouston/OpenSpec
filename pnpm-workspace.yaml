@@ -49,3 +49,9 @@ overrides:
   # the lockfile only: an npm install of the CLI still gets skills' own 7.x range.
   # Remove once skills depends on tar >=8.0.2 (check: pnpm why tar).
   tar@<8.0.2: '>=8.0.2 <9'
+
+minimumReleaseAgeExclude:
+  - verifyscript
+  - "@verifyscript/*"
+  - "@clidoc/*"
+  - yargs-file-commands
