@@ -9,6 +9,7 @@ import { levenshtein } from './dist/utils/match.js';
 import { countTasksFromContent, formatTaskStatus } from './dist/utils/task-progress.js';
 import { isExtensionMetadataKey } from './dist/utils/change-metadata.js';
 import { toKebabCase, isKebabId } from './dist/core/id.js';
+import { usesNaturalLanguageSkillReferences } from './dist/utils/command-references.js';
 
 const chars = ['a', 'Z', '0', ' ', '\t', '\n', '\r', '\u00a0', '\ufeff', '\u0000', '`', '~', '#'];
 const generate = integer => {
@@ -98,3 +99,11 @@ const statusFailure = findCounterexample(
 );
 if (statusFailure) { console.error('formatTaskStatus', statusFailure); process.exitCode = 1; }
 else console.log('formatTaskStatus: 5000 generated inputs passed');
+
+const toolFailure = findCounterexample(
+  integer => ({ toolId: ['gsd', 'rovodev', 'codeassistant', 'codex', '', 'GSD'][integer(0, 5)] }),
+  ({ toolId }) => usesNaturalLanguageSkillReferences(toolId) === (toolId === 'gsd' || toolId === 'rovodev' || toolId === 'codeassistant'),
+  { numRuns: 5000 },
+);
+if (toolFailure) { console.error('usesNaturalLanguageSkillReferences', toolFailure); process.exitCode = 1; }
+else console.log('usesNaturalLanguageSkillReferences: 5000 generated inputs passed');

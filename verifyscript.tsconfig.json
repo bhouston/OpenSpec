@@ -4,6 +4,7 @@
     "src/core/parsers/requirement-text.ts",
     "src/core/parsers/requirement-blocks.ts",
     "src/utils/requirement-diff.ts",
-    "src/utils/line-endings.ts"
+    "src/utils/line-endings.ts",
+    "src/utils/command-references.ts"
   ]
 }

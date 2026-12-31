@@ -88,6 +88,7 @@ const NATURAL_LANGUAGE_SKILL_TOOLS = new Set<string>(['gsd', 'rovodev', 'codeass
 /**
  * Whether a tool references skills by natural language rather than a slash
  * command (see NATURAL_LANGUAGE_SKILL_TOOLS).
+ * @ensures result === (toolId === 'gsd' || toolId === 'rovodev' || toolId === 'codeassistant')
  */
 export function usesNaturalLanguageSkillReferences(toolId: string): boolean {
   return NATURAL_LANGUAGE_SKILL_TOOLS.has(toolId);
