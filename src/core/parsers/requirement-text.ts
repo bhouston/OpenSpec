@@ -39,6 +39,8 @@ const SCENARIO_BODY_END = /^#{1,4}\s/;
  * the delta counter must too (parity): otherwise `validate` accepts a
  * requirement whose only scenario is a bare header, and archive rejects it when
  * it validates the rebuilt spec.
+ * @ensures !/^\s*$/.test(body) || !result
+ * @ensures !/\S/.test(body) || result
  */
 export function hasScenarioBody(body: string): boolean {
   return body.trim().length > 0;
