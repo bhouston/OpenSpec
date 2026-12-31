@@ -27,6 +27,7 @@ export interface MatchedRequirementBlock {
  * header that differs only in spelling still shows its diff, flagged inexact.
  *
  * Returns null if no requirement header matches either way.
+ * @ensures specContent !== '' || result === null
  */
 export function extractRequirementBlock(
   specContent: string,
@@ -35,19 +36,21 @@ export function extractRequirementBlock(
   const parts = extractRequirementsSection(specContent);
   const targetName = normalizeRequirementName(requirementName);
   const foldedTarget = foldRequirementName(targetName);
-  let folded: MatchedRequirementBlock | null = null;
+  const blocks = parts.bodyBlocks;
+  let folded = -1;
 
-  for (const block of parts.bodyBlocks) {
-    const name = normalizeRequirementName(block.name);
+  for (let i = 0; i < blocks.length; i++) {
+    const name = normalizeRequirementName(blocks[i].name);
     if (name === targetName) {
-      return { raw: block.raw, name, exact: true };
+      return { raw: blocks[i].raw, name, exact: true };
     }
-    if (!folded && foldRequirementName(name) === foldedTarget) {
-      folded = { raw: block.raw, name, exact: false };
+    if (folded === -1 && foldRequirementName(name) === foldedTarget) {
+      folded = i;
     }
   }
 
-  return folded;
+  if (folded === -1) return null;
+  return { raw: blocks[folded].raw, name: normalizeRequirementName(blocks[folded].name), exact: false };
 }
 
 /**
@@ -80,6 +83,7 @@ function ensureTrailingNewline(s: string): string {
  * Build a map from folded RENAMED TO name to the original main-spec name.
  * Renames apply in source order, so a chain such as A -> B -> C maps C back to
  * A. That is the block a later MODIFIED C replaces.
+ * @ensures result.size <= renames.length
  */
 export function buildRenameMap(renames: Array<{ from: string; to: string }>): Map<string, string> {
   const map = new Map<string, string>();

@@ -209,6 +209,9 @@ function flatten(nestedId: string): string {
 /**
  * The one explanation every surface prints, so the constraint and the way out
  * read identically wherever a user meets them.
+ * @requires finding.nested.length > 0
+ * @ensures result.startsWith(`"${finding.name}" `)
+ * @ensures result.endsWith('").')
  */
 export function describeNestedChange(finding: NestedChangeFinding): string {
   const list = finding.nested.map((id) => `openspec/changes/${id}/`).join(', ');

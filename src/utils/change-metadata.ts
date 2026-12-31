@@ -26,8 +26,9 @@ export { CHANGE_METADATA_KNOWN_KEYS };
  * and `X-Foo` are still reported. Extensions are top-level only: a key inside
  * `initiative:` is rejected by that object's strict schema.
  */
-export const EXTENSION_KEY_PATTERN = /^x-\S+$/;
+export const EXTENSION_KEY_PATTERN = Object.freeze(/^x-\S+$/);
 
+/** @ensures result === (key.startsWith('x-') && key.length > 2 && !/\s/.test(key)) */
 export function isExtensionMetadataKey(key: string): boolean {
   return EXTENSION_KEY_PATTERN.test(key);
 }

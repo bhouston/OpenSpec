@@ -300,6 +300,12 @@ export async function getTaskProgressForChange(
   return { total, completed };
 }
 
+/**
+ * @requires Number.isSafeInteger(progress.total) && Number.isSafeInteger(progress.completed)
+ * @ensures (result === 'No tasks') === (progress.total === 0)
+ * @ensures (result === '✓ Complete') === (progress.total !== 0 && progress.completed === progress.total)
+ * @ensures progress.total === 0 || progress.completed === progress.total || result.endsWith(' tasks')
+ */
 export function formatTaskStatus(progress: TaskProgress): string {
   if (progress.total === 0) return 'No tasks';
   if (progress.completed === progress.total) return '✓ Complete';

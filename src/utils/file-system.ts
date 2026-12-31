@@ -1,15 +1,18 @@
 import * as nodeFs from 'fs';
 import path from 'path';
+import type { int } from '@verifyscript/core';
 import { detectLineEnding, matchLineEnding } from './line-endings.js';
 
 const fs = nodeFs.promises;
 const { constants: fsConstants } = nodeFs;
 
-function hasOwnerGroupOrOtherWriteBit(stats: nodeFs.Stats): boolean {
+/** @ensures result === ((stats.mode & 0o200) !== 0 || (stats.mode & 0o020) !== 0 || (stats.mode & 0o002) !== 0) */
+function hasOwnerGroupOrOtherWriteBit(stats: { mode: number }): boolean {
   return (stats.mode & 0o222) !== 0;
 }
 
-function hasOwnerGroupOrOtherExecuteBit(stats: nodeFs.Stats): boolean {
+/** @ensures result === ((stats.mode & 0o100) !== 0 || (stats.mode & 0o010) !== 0 || (stats.mode & 0o001) !== 0) */
+function hasOwnerGroupOrOtherExecuteBit(stats: { mode: number }): boolean {
   return (stats.mode & 0o111) !== 0;
 }
 
@@ -39,8 +42,18 @@ async function hasWritableModeAndAccess(targetPath: string): Promise<boolean> {
   }
 }
 
-function isMarkerOnOwnLine(content: string, markerIndex: number, markerLength: number): boolean {
-  let leftIndex = markerIndex - 1;
+/**
+ * @requires 0 <= markerIndex && 0 <= markerLength && markerLength <= content.length && markerIndex <= content.length - markerLength
+ * @ensures !result || markerIndex === 0 || /[ \t\r\n]/.test(content[markerIndex - 1])
+ * @ensures !result || markerIndex + markerLength === content.length || /[ \t\r\n]/.test(content[markerIndex + markerLength])
+ */
+function isMarkerOnOwnLine(content: string, markerIndex: int, markerLength: int): boolean {
+  let leftIndex: int = markerIndex - 1;
+  /**
+   * @invariant -1 <= leftIndex && leftIndex < markerIndex
+   * @invariant leftIndex === markerIndex - 1 || /[ \t\r\n]/.test(content[markerIndex - 1])
+   * @decreases leftIndex + 1
+   */
   while (leftIndex >= 0 && content[leftIndex] !== '\n') {
     const char = content[leftIndex];
     if (char !== ' ' && char !== '\t' && char !== '\r') {
@@ -49,7 +62,12 @@ function isMarkerOnOwnLine(content: string, markerIndex: number, markerLength: n
     leftIndex--;
   }
 
-  let rightIndex = markerIndex + markerLength;
+  let rightIndex: int = markerIndex + markerLength;
+  /**
+   * @invariant markerIndex + markerLength <= rightIndex && rightIndex <= content.length
+   * @invariant rightIndex === markerIndex + markerLength || /[ \t\r\n]/.test(content[markerIndex + markerLength])
+   * @decreases content.length - rightIndex
+   */
   while (rightIndex < content.length && content[rightIndex] !== '\n') {
     const char = content[rightIndex];
     if (char !== ' ' && char !== '\t' && char !== '\r') {
@@ -61,12 +79,23 @@ function isMarkerOnOwnLine(content: string, markerIndex: number, markerLength: n
   return true;
 }
 
+/**
+ * @requires marker.length > 0
+ * @requires 0 <= fromIndex && fromIndex <= content.length
+ * @ensures result === -1 || fromIndex <= result && result + marker.length <= content.length
+ * @ensures result === -1 || content.includes(marker)
+ */
 function findMarkerIndex(
   content: string,
   marker: string,
-  fromIndex = 0
-): number {
-  let currentIndex = content.indexOf(marker, fromIndex);
+  fromIndex: int = 0
+): int {
+  let currentIndex: int = content.indexOf(marker, fromIndex);
+  /**
+   * @invariant currentIndex === -1 || fromIndex <= currentIndex && currentIndex + marker.length <= content.length
+   * @invariant currentIndex === -1 || content.includes(marker)
+   * @decreases currentIndex === -1 ? 0 : content.length - currentIndex
+   */
 
   while (currentIndex !== -1) {
     if (isMarkerOnOwnLine(content, currentIndex, marker.length)) {
@@ -216,10 +245,16 @@ export class FileSystemUtils {
     }
   }
 
+  /**
+   * @ensures result === (basePath.startsWith('\\') || /^[A-Za-z]:/.test(basePath) && (basePath[2] === '/' || basePath[2] === '\\'))
+   */
   private static isWindowsBasePath(basePath: string): boolean {
     return /^[A-Za-z]:[\\/]/.test(basePath) || basePath.startsWith('\\');
   }
 
+  /**
+   * @ensures result.every((part) => part.length > 0)
+   */
   private static normalizeSegments(segments: string[]): string[] {
     return segments
       .flatMap((segment) => segment.split(/[\\/]+/u))
@@ -442,6 +477,10 @@ export class FileSystemUtils {
  * The marker block `removeMarkerBlock` would remove, markers included, found
  * by exactly the same rules (markers on their own lines), or undefined when
  * there is none. Checking this span is checking what removal deletes.
+ * @requires startMarker.length > 0 && endMarker.length > 0
+ * @ensures result === undefined || content.includes(result)
+ * @ensures result === undefined || result.length >= startMarker.length + endMarker.length
+ * @ensures result === undefined || content.includes(startMarker) && content.includes(endMarker)
  */
 export function findMarkerBlock(
   content: string,

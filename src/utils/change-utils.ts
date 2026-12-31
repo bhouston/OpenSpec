@@ -63,6 +63,10 @@ export interface ValidationResult {
  *
  * @param name - The change name to validate
  * @returns Validation result with `valid: true` or `valid: false` with an error message
+ * @ensures result.valid === (result.error === undefined)
+ * @ensures !result.valid || name.length > 0 && name.length <= 200
+ * @ensures !result.valid || /^[a-z0-9-]+$/.test(name) && !name.includes('--') && !name.startsWith('-') && !name.endsWith('-')
+ * @ensures result.valid || name.length > 200 || !/^[a-z0-9]+$/.test(name)
  *
  * @example
  * validateChangeName('add-auth') // { valid: true }
