@@ -1,3 +1,4 @@
+import { formatLocalDate } from './dist/utils/date.js';
 import { escapeYamlValue, formatTagsArray } from './dist/core/command-generation/yaml.js';
 import { escapeTomlBasicString, escapeTomlMultilineBasicString } from './dist/core/command-generation/toml.js';
 import { shellSingleQuote } from './dist/core/completions/installers/shell-quote.js';
@@ -220,3 +221,11 @@ const yamlFailure = findCounterexample(
 );
 if (yamlFailure) { console.error('YAML escaping', yamlFailure); process.exitCode = 1; }
 else console.log('YAML escaping: 5000 generated inputs passed');
+
+const dateFailure = findCounterexample(
+  integer => ({ year: integer(2000, 2100), month: integer(0, 11), day: integer(1, 28) }),
+  ({ year, month, day }) => formatLocalDate(new Date(year, month, day)) === String(year) + '-' + String(month + 1).padStart(2, '0') + '-' + String(day).padStart(2, '0'),
+  { numRuns: 5000 },
+);
+if (dateFailure) { console.error('formatLocalDate', dateFailure); process.exitCode = 1; }
+else console.log('formatLocalDate: 5000 generated inputs passed');
