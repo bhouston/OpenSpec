@@ -7,6 +7,33 @@
  * so the behavior is identical across adapters and fixed in one place.
  */
 
+const HEX_DIGITS = '0123456789abcdef';
+
+/**
+ * Two lower-case hex digits for a character up to U+00FF.
+ * @requires char.length === 1
+ * @ensures !result.includes('\n') && !result.includes('\r')
+ */
+export function hexByte(char: string): string {
+  const code = char.charCodeAt(0);
+  return HEX_DIGITS.charAt(code >> 4) + HEX_DIGITS.charAt(code & 15);
+}
+
+/**
+ * Writes the non-printable characters that have no dedicated escape as \xHH.
+ * @requires !value.includes('\n') && !value.includes('\r')
+ * @ensures !result.includes('\n') && !result.includes('\r')
+ */
+function escapeControlCharacters(value: string): string {
+  let escaped = '';
+  /** @invariant 0 <= i && i <= value.length && !escaped.includes('\n') && !escaped.includes('\r') */
+  for (let i = 0; i < value.length; i++) {
+    const char = value.charAt(i);
+    escaped += /[\x00-\x08\x0b\x0c\x0e-\x1f\x7f-\x9f]/.test(char) ? `\\x${hexByte(char)}` : char;
+  }
+  return escaped;
+}
+
 /**
  * Escapes a string value for safe YAML output.
  *
@@ -25,19 +52,16 @@
  *
  * @param value - The raw string to embed in YAML frontmatter.
  * @returns The value as an escaped, double-quoted YAML scalar.
+ * @ensures result.length >= 2 && result.startsWith('"') && result.endsWith('"')
+ * @ensures !result.includes('\n') && !result.includes('\r')
  */
 export function escapeYamlValue(value: string): string {
   const escaped = value
     .replace(/\\/g, '\\\\')
     .replace(/"/g, '\\"')
     .replace(/\n/g, '\\n')
-    .replace(/\r/g, '\\r')
-    // Remaining non-printables have no dedicated escape; emit them as \xHH.
-    .replace(
-      /[\x00-\x08\x0b\x0c\x0e-\x1f\x7f-\x9f]/g,
-      (char) => `\\x${char.charCodeAt(0).toString(16).padStart(2, '0')}`
-    );
-  return `"${escaped}"`;
+    .replace(/\r/g, '\\r');
+  return `"${escapeControlCharacters(escaped)}"`;
 }
 
 /**
@@ -45,8 +69,14 @@ export function escapeYamlValue(value: string): string {
  *
  * @param tags - Array of tag strings.
  * @returns Formatted YAML array string, e.g. '[tag1, tag2]'.
+ * @ensures result.startsWith('[') && result.endsWith(']')
+ * @ensures !result.includes('\n') && !result.includes('\r')
  */
-export function formatTagsArray(tags: string[]): string {
-  const escapedTags = tags.map((tag) => escapeYamlValue(tag));
-  return `[${escapedTags.join(', ')}]`;
+export function formatTagsArray(tags: readonly string[]): string {
+  let escapedTags = '';
+  /** @invariant 0 <= i && i <= tags.length && !escapedTags.includes('\n') && !escapedTags.includes('\r') */
+  for (let i = 0; i < tags.length; i++) {
+    escapedTags += (i === 0 ? '' : ', ') + escapeYamlValue(tags[i]);
+  }
+  return `[${escapedTags}]`;
 }

@@ -20,6 +20,7 @@ export const continueAdapter: ToolCommandAdapter = {
     return path.join('.continue', 'prompts', `opsx-${commandId}.prompt`);
   },
 
+  /** @ensures result.startsWith('---\nname: "') && result.endsWith(`\n\n${content.body}\n`) */
   formatFile(content: CommandContent): string {
     // Continue injects an invoked prompt into the model context. Smaller local
     // models can otherwise mistake the workflow name for a tool to call (#925).

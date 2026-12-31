@@ -20,6 +20,7 @@ export const traeAdapter: ToolCommandAdapter = {
     return path.join('.trae', 'commands', `opsx-${commandId}.md`);
   },
 
+  /** @ensures result.startsWith('---\nname: "') && result.endsWith(`\n---\n\n${content.body}\n`) */
   formatFile(content: CommandContent): string {
     return `---
 name: ${escapeYamlValue(content.name)}

@@ -21,6 +21,7 @@ export const geminiAdapter: ToolCommandAdapter = {
     return path.join('.gemini', 'commands', 'opsx', `${commandId}.toml`);
   },
 
+  /** @ensures result.startsWith('description = "') && result.endsWith('\n"""\n') */
   formatFile(content: CommandContent): string {
     return `description = "${escapeTomlBasicString(content.description)}"
 

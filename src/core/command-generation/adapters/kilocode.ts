@@ -20,6 +20,7 @@ export const kilocodeAdapter: ToolCommandAdapter = {
     return path.join('.kilo', 'command', `opsx-${commandId}.md`);
   },
 
+  /** @ensures result === content.body + '\n' */
   formatFile(content: CommandContent): string {
     return `${content.body}
 `;

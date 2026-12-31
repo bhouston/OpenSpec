@@ -21,6 +21,7 @@ export const cursorAdapter: ToolCommandAdapter = {
     return path.join('.cursor', 'commands', `opsx-${commandId}.md`);
   },
 
+  /** @ensures result.startsWith('---\nname: "') && result.endsWith(`\n---\n\n${content.body}\n`) */
   formatFile(content: CommandContent): string {
     return `---
 name: ${escapeYamlValue(`/opsx-${content.id}`)}
