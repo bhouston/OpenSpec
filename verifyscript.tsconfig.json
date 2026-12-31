@@ -6,6 +6,7 @@
     "src/utils/requirement-diff.ts",
     "src/utils/line-endings.ts",
     "src/utils/command-references.ts",
-    "src/core/command-generation/invocation.ts"
+    "src/core/command-generation/invocation.ts",
+    "src/utils/file-system.ts"
   ]
 }

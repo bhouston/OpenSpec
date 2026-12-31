@@ -11,6 +11,7 @@ import { isExtensionMetadataKey } from './dist/utils/change-metadata.js';
 import { toKebabCase, isKebabId } from './dist/core/id.js';
 import { usesNaturalLanguageSkillReferences } from './dist/utils/command-references.js';
 import { formatCommandInvocation, needsInvocationRewrite } from './dist/core/command-generation/invocation.js';
+import { FileSystemUtils } from './dist/utils/file-system.js';
 
 const chars = ['a', 'Z', '0', ' ', '\t', '\n', '\r', '\u00a0', '\ufeff', '\u0000', '`', '~', '#'];
 const generate = integer => {
@@ -116,3 +117,11 @@ const invocationFailure = findCounterexample(
 );
 if (invocationFailure) { console.error('formatCommandInvocation', invocationFailure); process.exitCode = 1; }
 else console.log('formatCommandInvocation and needsInvocationRewrite: 5000 generated inputs passed');
+
+const posixFailure = findCounterexample(
+  integer => ({ p: Array.from({ length: integer(0, 20) }, () => ['a', '/', '\\', ':', ' '][integer(0, 4)]).join('') }),
+  ({ p }) => { const result = FileSystemUtils.toPosixPath(p); return !result.includes('\\') && (p.includes('\\') || result === p) && result.length === p.length; },
+  { numRuns: 5000 },
+);
+if (posixFailure) { console.error('toPosixPath', posixFailure); process.exitCode = 1; }
+else console.log('toPosixPath: 5000 generated inputs passed');

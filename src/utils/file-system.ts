@@ -83,6 +83,9 @@ export class FileSystemUtils {
   /**
    * Converts a path to use forward slashes (POSIX style).
    * Essential for cross-platform compatibility with glob libraries like tinyglobby.
+   * @ensures !result.includes('\\')
+   * @ensures p.includes('\\') || result === p
+   * @ensures result.length === p.length
    */
   static toPosixPath(p: string): string {
     return p.replace(/\\/g, '/');
