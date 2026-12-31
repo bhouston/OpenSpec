@@ -8,7 +8,7 @@ import { applyLineEnding, detectLineEnding } from './dist/utils/line-endings.js'
 import { levenshtein } from './dist/utils/match.js';
 import { countTasksFromContent, formatTaskStatus } from './dist/utils/task-progress.js';
 import { isExtensionMetadataKey } from './dist/utils/change-metadata.js';
-import { toKebabCase, isKebabId } from './dist/core/id.js';
+import { toKebabCase, isKebabId, folderStyleNameProblem } from './dist/core/id.js';
 import { usesNaturalLanguageSkillReferences } from './dist/utils/command-references.js';
 import { formatCommandInvocation, needsInvocationRewrite } from './dist/core/command-generation/invocation.js';
 import { FileSystemUtils } from './dist/utils/file-system.js';
@@ -125,3 +125,11 @@ const posixFailure = findCounterexample(
 );
 if (posixFailure) { console.error('toPosixPath', posixFailure); process.exitCode = 1; }
 else console.log('toPosixPath: 5000 generated inputs passed');
+
+const folderFailure = findCounterexample(
+  integer => ({ value: Array.from({ length: integer(0, 12) }, () => ['a', '.', '/', '\\', 'é', '\ud800'][integer(0, 5)]).join(''), label: ['folder', '', 'label'][integer(0, 2)] }),
+  ({ value, label }) => { const result = folderStyleNameProblem(value, label); return (result === null) === (value.length > 0 && value !== '.' && value !== '..' && !value.includes('/') && !value.includes('\\')) && (result === null || (result.startsWith(label) && result.length > label.length)); },
+  { numRuns: 5000 },
+);
+if (folderFailure) { console.error('folderStyleNameProblem', folderFailure); process.exitCode = 1; }
+else console.log('folderStyleNameProblem: 5000 generated inputs passed');

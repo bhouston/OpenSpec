@@ -36,6 +36,8 @@ export const KEBAB_ID_FIX =
  * The folder-safe-name grammar (store ids layer the kebab grammar on
  * top of it; workset member labels use it alone). Returns a problem
  * description, or null when valid.
+ * @ensures (result === null) === (value.length > 0 && value !== '.' && value !== '..' && !value.includes('/') && !value.includes('\\'))
+ * @ensures result === null || (result.startsWith(label) && result.length > label.length)
  */
 export function folderStyleNameProblem(
   value: string,
