@@ -8,6 +8,7 @@ import { applyLineEnding, detectLineEnding } from './dist/utils/line-endings.js'
 import { levenshtein } from './dist/utils/match.js';
 import { countTasksFromContent } from './dist/utils/task-progress.js';
 import { isExtensionMetadataKey } from './dist/utils/change-metadata.js';
+import { toKebabCase, isKebabId } from './dist/core/id.js';
 
 const chars = ['a', 'Z', '0', ' ', '\t', '\n', '\r', '\u00a0', '\ufeff', '\u0000', '`', '~', '#'];
 const generate = integer => {
@@ -81,3 +82,11 @@ const extensionFailure = findCounterexample(
 );
 if (extensionFailure) { console.error('isExtensionMetadataKey', extensionFailure); process.exitCode = 1; }
 else console.log('isExtensionMetadataKey: 5000 generated inputs passed');
+
+const kebabFailure = findCounterexample(
+  integer => ({ input: Array.from({ length: integer(0, 20) }, () => ['a', 'A', 'Z', '9', '-', ' ', '_', 'é'][integer(0, 7)]).join('') }),
+  ({ input }) => { const result = toKebabCase(input); return result === '' || isKebabId(result); },
+  { numRuns: 5000 },
+);
+if (kebabFailure) { console.error('toKebabCase', kebabFailure); process.exitCode = 1; }
+else console.log('toKebabCase: 5000 generated inputs passed');
