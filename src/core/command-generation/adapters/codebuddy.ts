@@ -20,6 +20,7 @@ export const codebuddyAdapter: ToolCommandAdapter = {
     return path.join('.codebuddy', 'commands', 'opsx', `${commandId}.md`);
   },
 
+  /** @ensures result.startsWith('---\nname: "') && result.endsWith(`\nargument-hint: "[command arguments]"\n---\n\n${content.body}\n`) */
   formatFile(content: CommandContent): string {
     return `---
 name: ${escapeYamlValue(content.name)}

@@ -1073,16 +1073,19 @@ export class Validator {
     return report.valid;
   }
 
+  /** @ensures result !== '' */
   private extractRequirementText(blockRaw: string): string | undefined {
     // Delegate to the shared, fence-/metadata-/multi-line-aware body reader.
     // Validation intentionally does not use the parser/display header-title
     // fallback for canonical `### Requirement:` blocks: #1280 requires a
     // SHALL/MUST that appears only in the header to receive the body-keyword
     // hint. Line 0 is the `### Requirement: ...` header.
-    const [, ...bodyLines] = blockRaw.split('\n');
+    const lines = blockRaw.split('\n');
+    const bodyLines = lines.slice(1);
     return extractRequirementBodyShared(bodyLines) || undefined;
   }
 
+  /** @ensures /SHALL|MUST/.test(text) || !result */
   private containsShallOrMust(text: string): boolean {
     return containsShallOrMustShared(text);
   }
@@ -1096,11 +1099,12 @@ export class Validator {
    * present in the spec. Per the OpenSpec conventions the keyword has to live
    * on the requirement body line (the line right after the header), so we point
    * the author at that exact fix when the keyword is found in the header only.
+   * @ensures result.startsWith(prefix + ' ') && result.includes(' contain SHALL or MUST')
    */
   private buildMissingShallOrMustMessage(
     prefix: string,
     blockName: string,
-    guidanceOnly = false
+    guidanceOnly: boolean = false
   ): string {
     const base = `${prefix} ${guidanceOnly ? 'should' : 'must'} contain SHALL or MUST`;
     const suffix = guidanceOnly ? ' (RFC 2119 best practice for English specs)' : '';
@@ -1110,19 +1114,23 @@ export class Validator {
     return `${base}${suffix}`;
   }
 
+  /** @ensures result >= 0 */
   private countScenarios(blockRaw: string): number {
     // Fence-aware count via the shared reader: a `#### Scenario:` inside a fenced
     // example is not a real scenario. Drop the header line (index 0).
-    return countScenariosShared(blockRaw.split('\n').slice(1));
+    const bodyLines = blockRaw.split('\n').slice(1);
+    return countScenariosShared(bodyLines);
   }
 
   /**
    * Why a requirement with a visible scenario header still has no scenario:
    * the header has no body, and the spec path archive validates against does
    * not count it. Empty when the block has no bare scenario header.
+   * @ensures result === '' || result.startsWith(' (')
    */
   private emptyScenarioHint(blockRaw: string): string {
-    if (countEmptyScenarios(blockRaw.split('\n').slice(1)) === 0) return '';
+    const bodyLines = blockRaw.split('\n').slice(1);
+    if (countEmptyScenarios(bodyLines) === 0) return '';
     return ' (a scenario header with no body under it does not count; add its steps, e.g. "- **WHEN** ..." and "- **THEN** ...")';
   }
 
@@ -1162,7 +1170,12 @@ export class Validator {
     return issues;
   }
 
-  /** Render a list of section names as prose: `a`, `a and b`, `a, b and c`. */
+  /**
+   * Render a list of section names as prose: `a`, `a and b`, `a, b and c`.
+   * @ensures sections.length !== 0 || result === ''
+   * @ensures sections.length !== 1 || result === sections[0]
+   * @ensures sections.length < 2 || result.endsWith(` and ${sections[sections.length - 1]}`)
+   */
   private formatSectionList(sections: string[]): string {
     if (sections.length === 0) return '';
     if (sections.length === 1) return sections[0];

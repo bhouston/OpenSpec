@@ -92,10 +92,10 @@ export function changeSettings(
     }
   }
 
-  const expected: Record<string, unknown> = { ...toObject(filePath, source) };
+  let expected: Record<string, unknown> = { ...toObject(filePath, source) };
   for (const [key, change] of Object.entries(changes)) {
-    delete expected[key];
-    Object.assign(expected, toObject(filePath, change ?? ''));
+    const { [key]: _replaced, ...rest } = expected;
+    expected = { ...rest, ...toObject(filePath, change ?? '') };
   }
   if (!isDeepStrictEqual({ ...toObject(filePath, edited) }, expected)) {
     throw cannotEdit(filePath);

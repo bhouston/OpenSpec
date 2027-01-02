@@ -78,6 +78,10 @@ export function getInvocationForAdapter(adapter: ToolCommandAdapter): CommandInv
  * @param invocation - The tool's invocation, from getInvocationForAdapter()
  * @param commandId - The command identifier (e.g. 'apply')
  * @returns What the user types, e.g. `/opsx:apply`, `/opsx-apply`, `@opsx-apply`
+ * @ensures result.startsWith(invocation.prefix)
+ * @ensures result.endsWith(commandId)
+ * @ensures invocation.style !== 'namespaced' || result === invocation.prefix + 'opsx:' + commandId
+ * @ensures invocation.style !== 'flat' || result === invocation.prefix + 'opsx-' + commandId
  */
 export function formatCommandInvocation(
   invocation: CommandInvocation,
@@ -91,6 +95,7 @@ export function formatCommandInvocation(
  * Whether a tool's invocation differs from the canonical `/opsx:<id>` that
  * command bodies and skill templates are authored in — that is, whether
  * generated text has to be rewritten for that tool at all.
+ * @ensures result === (invocation.style === 'flat' || invocation.prefix !== '/')
  */
 export function needsInvocationRewrite(invocation: CommandInvocation): boolean {
   return (

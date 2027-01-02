@@ -20,6 +20,7 @@ export const junieAdapter: ToolCommandAdapter = {
     return path.join('.junie', 'commands', `opsx-${commandId}.md`);
   },
 
+  /** @ensures result.startsWith('---\ndescription: "') && result.endsWith(`\n---\n\n${content.body}\n`) */
   formatFile(content: CommandContent): string {
     return `---
 description: ${escapeYamlValue(content.description)}

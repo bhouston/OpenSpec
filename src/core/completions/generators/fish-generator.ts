@@ -52,7 +52,7 @@ ${commandCompletions}`;
     const lines: string[] = [];
 
     if (cmd.subcommands && cmd.subcommands.length > 0) {
-      const commandCondition = this.commandPathCondition([cmd.name]);
+      const commandCondition = this.commandPathCondition([cmd.name], []);
       const parentValueFlags = this.collectValueFlags(cmd.flags);
       const noSubcommandCondition = cmd.subcommands
         .map((subcmd) => `not ${this.commandPathCondition([cmd.name, subcmd.name], parentValueFlags)}`)
@@ -155,34 +155,28 @@ ${commandCompletions}`;
 
   /**
    * Generate positional argument completion
+   * @ensures result.length === 1 && result[0].startsWith(`complete -c openspec -n '${condition}' `)
+   * @ensures positionalType !== 'path' || result[0] === `complete -c openspec -n '${condition}' -F`
    */
-  private generatePositionalCompletion(positionalType: string | undefined, condition: string): string[] {
+  private generatePositionalCompletion(positionalType: string | undefined, condition: string): readonly string[] {
     const lines: string[] = [];
 
-    switch (positionalType) {
-      case 'change-id':
-        lines.push(`complete -c openspec -n '${condition}' -a '(__fish_openspec_changes)' -f`);
-        break;
-      case 'spec-id':
-        lines.push(`complete -c openspec -n '${condition}' -a '(__fish_openspec_specs)' -f`);
-        break;
-      case 'change-or-spec-id':
-        lines.push(`complete -c openspec -n '${condition}' -a '(__fish_openspec_items)' -f`);
-        break;
-      case 'schema-name':
-        lines.push(`complete -c openspec -n '${condition}' -a '(__fish_openspec_schemas)' -f`);
-        break;
-      case 'shell':
-        lines.push(`complete -c openspec -n '${condition}' -a 'zsh bash fish powershell' -f`);
-        break;
-      case 'path':
-        // -F re-enables filesystem completion: sibling rules in the same
-        // context carry -f, and Fish never restores files without --force-files.
-        lines.push(`complete -c openspec -n '${condition}' -F`);
-        break;
-      default:
-        lines.push(`complete -c openspec -n '${condition}' -f`);
-        break;
+    if (positionalType === 'change-id') {
+      lines.push(`complete -c openspec -n '${condition}' -a '(__fish_openspec_changes)' -f`);
+    } else if (positionalType === 'spec-id') {
+      lines.push(`complete -c openspec -n '${condition}' -a '(__fish_openspec_specs)' -f`);
+    } else if (positionalType === 'change-or-spec-id') {
+      lines.push(`complete -c openspec -n '${condition}' -a '(__fish_openspec_items)' -f`);
+    } else if (positionalType === 'schema-name') {
+      lines.push(`complete -c openspec -n '${condition}' -a '(__fish_openspec_schemas)' -f`);
+    } else if (positionalType === 'shell') {
+      lines.push(`complete -c openspec -n '${condition}' -a 'zsh bash fish powershell' -f`);
+    } else if (positionalType === 'path') {
+      // -F re-enables filesystem completion: sibling rules in the same
+      // context carry -f, and Fish never restores files without --force-files.
+      lines.push(`complete -c openspec -n '${condition}' -F`);
+    } else {
+      lines.push(`complete -c openspec -n '${condition}' -f`);
     }
 
     return lines;
@@ -231,14 +225,17 @@ ${commandCompletions}`;
 
   /**
    * Build a Fish condition that matches command words in their actual slots.
+   * @ensures result.startsWith('__fish_openspec_using_command_path ')
+   * @ensures valueFlags.length === 0 || result.includes(' -- ')
    */
-  private commandPathCondition(path: string[], valueFlags: string[] = []): string {
+  private commandPathCondition(path: readonly string[], valueFlags: readonly string[]): string {
     const valueFlagArguments = valueFlags.length ? ` -- ${valueFlags.join(' ')}` : '';
     return `__fish_openspec_using_command_path ${path.join(' ')}${valueFlagArguments}`;
   }
 
   /**
    * Escape description text for Fish
+   * @ensures description.includes('\\') || description.includes("'") || result === description
    */
   private escapeDescription(description: string): string {
     return description

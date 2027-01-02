@@ -20,6 +20,7 @@ export const factoryAdapter: ToolCommandAdapter = {
     return path.join('.factory', 'commands', `opsx-${commandId}.md`);
   },
 
+  /** @ensures result.startsWith('---\ndescription: "') && result.endsWith(`\nargument-hint: command arguments\n---\n\n${content.body}\n`) */
   formatFile(content: CommandContent): string {
     return `---
 description: ${escapeYamlValue(content.description)}

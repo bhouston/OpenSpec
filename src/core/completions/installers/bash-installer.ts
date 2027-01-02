@@ -114,6 +114,8 @@ export class BashInstaller {
    *
    * @param completionsDir - Directory containing completion scripts
    * @returns Configuration content
+   * @ensures result.startsWith("# OpenSpec shell completions configuration\nif [ -d '")
+   * @ensures result.endsWith('\n  done\nfi')
    */
   private generateBashrcConfig(completionsDir: string): string {
     const quotedDir = shellSingleQuote(completionsDir);

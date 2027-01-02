@@ -20,6 +20,7 @@ export const antigravityAdapter: ToolCommandAdapter = {
     return path.join('.agents', 'workflows', `opsx-${commandId}.md`);
   },
 
+  /** @ensures result.startsWith('---\ndescription: "') && result.endsWith(`\n---\n\n${content.body}\n`) */
   formatFile(content: CommandContent): string {
     return `---
 description: ${escapeYamlValue(content.description)}

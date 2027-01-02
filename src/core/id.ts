@@ -2,8 +2,13 @@
  * The one kebab id grammar. Store ids, change ids, and legacy initiative ids
  * all share it.
  */
-export const KEBAB_ID_REGEX = /^[a-z0-9]+(?:-[a-z0-9]+)*$/u;
+export const KEBAB_ID_REGEX = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
+/**
+ * @ensures !result || /^[a-z0-9-]+$/.test(value) && !value.includes('--')
+ * @ensures !result || !value.startsWith('-') && !value.endsWith('-')
+ * @ensures result || !/^[a-z0-9]+$/.test(value)
+ */
 export function isKebabId(value: string): boolean {
   return KEBAB_ID_REGEX.test(value);
 }
@@ -36,6 +41,12 @@ export const KEBAB_ID_FIX =
  * The folder-safe-name grammar (store ids layer the kebab grammar on
  * top of it; workset member labels use it alone). Returns a problem
  * description, or null when valid.
+ * @ensures (result === null) === (value.length > 0 && value !== '.' && value !== '..' && !value.includes('/') && !value.includes('\\'))
+ * @ensures result === null || (result.startsWith(label) && result.length > label.length)
+ * @ensures value.length !== 0 || result === label + ' must not be empty'
+ * @ensures value !== '.' || result === label + " must not be '.'"
+ * @ensures value !== '..' || result === label + " must not be '..'"
+ * @ensures !value.includes('/') && !value.includes('\\') || result === label + ' must not contain path separators'
  */
 export function folderStyleNameProblem(
   value: string,
@@ -49,7 +60,7 @@ export function folderStyleNameProblem(
     return `${label} must not be '${value}'`;
   }
 
-  if (/[\\/]/u.test(value)) {
+  if (/[\\/]/.test(value)) {
     return `${label} must not contain path separators`;
   }
 

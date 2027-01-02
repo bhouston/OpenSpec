@@ -7,6 +7,22 @@ import {
 import { POWERSHELL_DYNAMIC_HELPERS } from '../templates/powershell-templates.js';
 
 /**
+ * The long and short names of the flags that take a value.
+ * @requires flags.length < 2 ** 31
+ * @ensures flags.length > 0 || result.length === 0
+ * @ensures result.length <= 2 * flags.length
+ */
+function generateValueFlags(flags: readonly FlagDefinition[]): readonly string[] {
+  const names: string[] = [];
+  for (const flag of flags) {
+    if (!flag.takesValue) continue;
+    names.push(`--${flag.name}`);
+    if (flag.short) names.push(`-${flag.short}`);
+  }
+  return names;
+}
+
+/**
  * Generates PowerShell completion scripts for the OpenSpec CLI.
  * Uses Register-ArgumentCompleter for command completion.
  */
@@ -211,7 +227,7 @@ Register-ArgumentCompleter -CommandName openspec -ScriptBlock $openspecCompleter
     if (caseLines.length === 0) return [];
 
     const lines: string[] = [];
-    const valueFlags = this.generateValueFlags(flags);
+    const valueFlags = generateValueFlags(flags);
 
     if (valueFlags.length > 0) {
       const flagList = valueFlags.map((flag) => `"${flag}"`).join(', ');
@@ -248,56 +264,45 @@ Register-ArgumentCompleter -CommandName openspec -ScriptBlock $openspecCompleter
     return lines;
   }
 
-  private generateValueFlags(flags: FlagDefinition[]): string[] {
-    return flags
-      .filter((flag) => flag.takesValue)
-      .flatMap((flag) => [
-        `--${flag.name}`,
-        ...(flag.short ? [`-${flag.short}`] : []),
-      ]);
-  }
-
+  /**
+   * @ensures /[.*+?^${}()|[\]\\]/.test(value) || result === value
+   */
   private escapeRegex(value: string): string {
     return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   }
 
   /**
    * Generate positional argument completion
+   * @ensures positionalType !== undefined && positionalType !== 'path' || result.length === 0
+   * @ensures result.length <= 4
    */
-  private generatePositionalCompletion(positionalType: string | undefined, indent: string): string[] {
+  private generatePositionalCompletion(positionalType: string | undefined, indent: string): readonly string[] {
     const lines: string[] = [];
 
-    switch (positionalType) {
-      case 'change-id':
-        lines.push(`${indent}Get-OpenSpecChanges | Where-Object { $_ -like "$wordToComplete*" } | ForEach-Object {`);
-        lines.push(`${indent}    [System.Management.Automation.CompletionResult]::new($_, $_, "ParameterValue", "Change: $_")`);
-        lines.push(`${indent}}`);
-        break;
-      case 'spec-id':
-        lines.push(`${indent}Get-OpenSpecSpecs | Where-Object { $_ -like "$wordToComplete*" } | ForEach-Object {`);
-        lines.push(`${indent}    [System.Management.Automation.CompletionResult]::new($_, $_, "ParameterValue", "Spec: $_")`);
-        lines.push(`${indent}}`);
-        break;
-      case 'change-or-spec-id':
-        lines.push(`${indent}$items = @(Get-OpenSpecChanges) + @(Get-OpenSpecSpecs)`);
-        lines.push(`${indent}$items | Where-Object { $_ -like "$wordToComplete*" } | ForEach-Object {`);
-        lines.push(`${indent}    [System.Management.Automation.CompletionResult]::new($_, $_, "ParameterValue", $_)`);
-        lines.push(`${indent}}`);
-        break;
-      case 'schema-name':
-        lines.push(`${indent}Get-OpenSpecSchemas | Where-Object { $_ -like "$wordToComplete*" } | ForEach-Object {`);
-        lines.push(`${indent}    [System.Management.Automation.CompletionResult]::new($_, $_, "ParameterValue", "Schema: $_")`);
-        lines.push(`${indent}}`);
-        break;
-      case 'shell':
-        lines.push(`${indent}$shells = @("zsh", "bash", "fish", "powershell")`);
-        lines.push(`${indent}$shells | Where-Object { $_ -like "$wordToComplete*" } | ForEach-Object {`);
-        lines.push(`${indent}    [System.Management.Automation.CompletionResult]::new($_, $_, "ParameterValue", "Shell: $_")`);
-        lines.push(`${indent}}`);
-        break;
-      case 'path':
-        // PowerShell handles file path completion automatically
-        break;
+    if (positionalType === 'change-id') {
+      lines.push(`${indent}Get-OpenSpecChanges | Where-Object { $_ -like "$wordToComplete*" } | ForEach-Object {`);
+      lines.push(`${indent}    [System.Management.Automation.CompletionResult]::new($_, $_, "ParameterValue", "Change: $_")`);
+      lines.push(`${indent}}`);
+    } else if (positionalType === 'spec-id') {
+      lines.push(`${indent}Get-OpenSpecSpecs | Where-Object { $_ -like "$wordToComplete*" } | ForEach-Object {`);
+      lines.push(`${indent}    [System.Management.Automation.CompletionResult]::new($_, $_, "ParameterValue", "Spec: $_")`);
+      lines.push(`${indent}}`);
+    } else if (positionalType === 'change-or-spec-id') {
+      lines.push(`${indent}$items = @(Get-OpenSpecChanges) + @(Get-OpenSpecSpecs)`);
+      lines.push(`${indent}$items | Where-Object { $_ -like "$wordToComplete*" } | ForEach-Object {`);
+      lines.push(`${indent}    [System.Management.Automation.CompletionResult]::new($_, $_, "ParameterValue", $_)`);
+      lines.push(`${indent}}`);
+    } else if (positionalType === 'schema-name') {
+      lines.push(`${indent}Get-OpenSpecSchemas | Where-Object { $_ -like "$wordToComplete*" } | ForEach-Object {`);
+      lines.push(`${indent}    [System.Management.Automation.CompletionResult]::new($_, $_, "ParameterValue", "Schema: $_")`);
+      lines.push(`${indent}}`);
+    } else if (positionalType === 'shell') {
+      lines.push(`${indent}$shells = @("zsh", "bash", "fish", "powershell")`);
+      lines.push(`${indent}$shells | Where-Object { $_ -like "$wordToComplete*" } | ForEach-Object {`);
+      lines.push(`${indent}    [System.Management.Automation.CompletionResult]::new($_, $_, "ParameterValue", "Shell: $_")`);
+      lines.push(`${indent}}`);
+    } else if (positionalType === 'path') {
+      // PowerShell handles file path completion automatically
     }
 
     return lines;
@@ -305,6 +310,7 @@ Register-ArgumentCompleter -CommandName openspec -ScriptBlock $openspecCompleter
 
   /**
    * Escape description text for PowerShell
+   * @ensures /[`$"]/.test(description) || result === description
    */
   private escapeDescription(description: string): string {
     return description

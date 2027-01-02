@@ -24,6 +24,7 @@ export const easycodeAdapter: ToolCommandAdapter = {
     return path.join('.easycode', 'commands', 'opsx', `${commandId}.toml`);
   },
 
+  /** @ensures result.startsWith('description = "') && result.endsWith('\n"""\n') */
   formatFile(content: CommandContent): string {
     const safeDesc = escapeTomlBasicString(content.description);
     const safeBody = escapeTomlMultilineBasicString(content.body);

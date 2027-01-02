@@ -39,6 +39,8 @@ const SCENARIO_BODY_END = /^#{1,4}\s/;
  * the delta counter must too (parity): otherwise `validate` accepts a
  * requirement whose only scenario is a bare header, and archive rejects it when
  * it validates the rebuilt spec.
+ * @ensures !/^\s*$/.test(body) || !result
+ * @ensures !/\S/.test(body) || result
  */
 export function hasScenarioBody(body: string): boolean {
   return body.trim().length > 0;
@@ -48,9 +50,12 @@ export function hasScenarioBody(body: string): boolean {
  * The one predicate for normative-keyword detection. Matches `SHALL` or `MUST`
  * as whole words so the change-delta reader and the schema-based reader accept
  * and reject identical text.
+ * @ensures !result || text.includes('SHALL') || text.includes('MUST')
+ * @ensures !/^\w*$/.test(text) || result === (text === 'SHALL' || text === 'MUST')
+ * @ensures !/(?:^| )(?:SHALL|MUST)(?: |$)/.test(text) || result
  */
 export function containsShallOrMust(text: string): boolean {
-  return /\b(SHALL|MUST)\b/.test(text);
+  return /(?:^|\W)(?:SHALL|MUST)(?:\W|$)/.test(text);
 }
 
 /**
@@ -66,12 +71,17 @@ export function containsShallOrMust(text: string): boolean {
  * lines are trimmed and joined with newlines so a requirement whose text wraps
  * across lines — or whose `SHALL`/`MUST` lands on a later line — is read in
  * full.
+ * @ensures bodyLines.length > 0 && !/^#{1,6}\s/.test(bodyLines[0]) || result === ''
  */
 export function extractRequirementBody(bodyLines: string[]): string {
   const mask = buildCodeFenceMask(bodyLines);
   const captured: string[] = [];
   const metadata: string[] = [];
 
+  /**
+   * @invariant 0 <= i && i <= bodyLines.length && captured.length <= i && metadata.length <= i
+   * @invariant i === 0 || mask[0] || !/^#{1,6}\s/.test(bodyLines[0])
+   */
   for (let i = 0; i < bodyLines.length; i++) {
     if (mask[i]) continue; // inside a fenced code block
     const line = bodyLines[i];
@@ -96,6 +106,8 @@ export function extractRequirementBody(bodyLines: string[]): string {
  * canonical `### Requirement:` blocks use `extractRequirementBody` directly so
  * a keyword that appears only in the header still receives the #1156/#1280
  * body-keyword hint.
+ * @ensures bodyLines.length > 0 && !/^#{1,6}\s/.test(bodyLines[0]) || result === headerTitle.trim()
+ * @ensures result !== '' || headerTitle.trim() === ''
  */
 export function extractRequirementText(headerTitle: string, bodyLines: string[]): string {
   return extractRequirementBody(bodyLines) || headerTitle.trim();
@@ -105,9 +117,15 @@ export function extractRequirementText(headerTitle: string, bodyLines: string[])
  * Count the real scenarios in a requirement block: `#### ` headers on non-fenced
  * lines whose body has content. A `#### Scenario:` that lives inside a fenced
  * example is not a real scenario and is not counted.
+ * @ensures 0 <= result && result <= bodyLines.length
+ * @ensures bodyLines.some((line) => /^####\s/.test(line)) || result === 0
  */
 export function countScenarios(bodyLines: string[]): number {
-  return readScenarioBodies(bodyLines).filter(hasScenarioBody).length;
+  const mask = buildCodeFenceMask(bodyLines);
+  const bodies = readScenarioBodies(bodyLines, mask);
+  let count = 0;
+  for (const body of bodies) if (hasScenarioBody(body)) count++;
+  return count;
 }
 
 /**
@@ -120,9 +138,9 @@ export function countScenarios(bodyLines: string[]): number {
  * `__WHEN__`, because `_` is a word character and `\b` never fires beside it.
  */
 const BOLD_TRIGGER_STEP = /(?:\*\*|__)(?:WHEN|GIVEN):?(?:\*\*|__)/i;
-const BARE_TRIGGER_STEP = /\b(?:WHEN|GIVEN)\b/;
+const BARE_TRIGGER_STEP = /(?:^|\W)(?:WHEN|GIVEN)(?:\W|$)/;
 const BOLD_OUTCOME_STEP = /(?:\*\*|__)THEN:?(?:\*\*|__)/i;
-const BARE_OUTCOME_STEP = /\bTHEN\b/;
+const BARE_OUTCOME_STEP = /(?:^|\W)THEN(?:\W|$)/;
 
 /** The two halves of a scenario, as carried by its non-fenced body lines. */
 export interface ScenarioStepCoverage {
@@ -137,6 +155,7 @@ export interface ScenarioStepCoverage {
  * already there, so neither half can be carried by an `AND` line; a keyword
  * inside a fenced block is documentation, not a step — the same masking
  * `extractRequirementBody` applies to requirement text.
+ * @ensures scenarioRaw.includes('\n') || scenarioRaw.includes('\r') || !result.hasTrigger && !result.hasOutcome
  */
 export function scenarioStepCoverage(scenarioRaw: string): ScenarioStepCoverage {
   const lines = scenarioRaw.replace(/\r\n?/g, '\n').split('\n');
@@ -145,6 +164,10 @@ export function scenarioStepCoverage(scenarioRaw: string): ScenarioStepCoverage 
   let hasOutcome = false;
   // Line 0 is the scenario's own header: a keyword in the title
   // (`#### Scenario: What happens THEN`) is a name, not a step.
+  /**
+   * @invariant i >= 1
+   * @invariant lines.length > 1 || !hasTrigger && !hasOutcome
+   */
   for (let i = 1; i < lines.length; i++) {
     if (mask[i]) continue;
     const line = lines[i];
@@ -154,24 +177,37 @@ export function scenarioStepCoverage(scenarioRaw: string): ScenarioStepCoverage 
   return { hasTrigger, hasOutcome };
 }
 
-/** Count the `#### ` headers in a requirement block that have no body under them. */
+/**
+ * Count the `#### ` headers in a requirement block that have no body under them.
+ * @ensures 0 <= result && result <= bodyLines.length
+ * @ensures bodyLines.some((line) => /^####\s/.test(line)) || result === 0
+ */
 export function countEmptyScenarios(bodyLines: string[]): number {
-  return readScenarioBodies(bodyLines).filter((body) => !hasScenarioBody(body)).length;
+  const mask = buildCodeFenceMask(bodyLines);
+  const bodies = readScenarioBodies(bodyLines, mask);
+  let count = 0;
+  for (const body of bodies) if (!hasScenarioBody(body)) count++;
+  return count;
 }
 
 /**
  * The body of each scenario in a requirement block. A body runs to the next
  * non-fenced header of level 4 or above, the boundary the spec path uses, so a
  * fenced block or a deeper `#####` header is part of it.
+ * @requires mask.length === bodyLines.length
+ * @ensures result.length <= bodyLines.length
+ * @ensures bodyLines.some((line) => /^####\s/.test(line)) || result.length === 0
  */
-function readScenarioBodies(bodyLines: string[]): string[] {
-  const mask = buildCodeFenceMask(bodyLines);
+function readScenarioBodies(bodyLines: string[], mask: boolean[]): string[] {
   const bodies: string[] = [];
+  /**
+   * @invariant 0 <= i && i <= bodyLines.length && bodies.length <= i
+   * @invariant bodies.length === 0 || bodyLines.some((line) => /^####\s/.test(line))
+   */
   for (let i = 0; i < bodyLines.length; i++) {
     if (mask[i] || !SCENARIO_HEADER.test(bodyLines[i])) continue;
-    let end = i + 1;
-    while (end < bodyLines.length && (mask[end] || !SCENARIO_BODY_END.test(bodyLines[end]))) end++;
-    bodies.push(bodyLines.slice(i + 1, end).join('\n'));
+    const end = bodyLines.findIndex((line, k) => k > i && !mask[k] && SCENARIO_BODY_END.test(line));
+    bodies.push(bodyLines.slice(i + 1, end === -1 ? bodyLines.length : end).join('\n'));
   }
   return bodies;
 }

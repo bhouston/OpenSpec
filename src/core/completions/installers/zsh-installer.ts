@@ -143,6 +143,8 @@ export class ZshInstaller {
    *
    * @param completionsDir - Directory containing completion scripts
    * @returns Configuration content
+   * @ensures result.startsWith("# OpenSpec shell completions configuration\nfpath=('")
+   * @ensures result.endsWith(' $fpath)\nautoload -Uz compinit\ncompinit')
    */
   private generateZshrcConfig(completionsDir: string): string {
     return [
@@ -333,9 +335,7 @@ export class ZshInstaller {
       // Add fpath guidance for Oh My Zsh installations
       if (isOhMyZsh) {
         const fpathGuidance = this.generateOhMyZshFpathGuidance(targetDir);
-        if (fpathGuidance) {
-          instructions = instructions ? [...instructions, '', ...fpathGuidance] : fpathGuidance;
-        }
+        instructions = instructions ? [...instructions, '', ...fpathGuidance] : [...fpathGuidance];
       }
 
       // Determine appropriate message based on update status
@@ -375,8 +375,9 @@ export class ZshInstaller {
    *
    * @param completionsDir - Custom completions directory path
    * @returns Array of guidance strings, or undefined if not needed
+   * @ensures result.length === 5
    */
-  private generateOhMyZshFpathGuidance(completionsDir: string): string[] | undefined {
+  private generateOhMyZshFpathGuidance(completionsDir: string): readonly string[] {
     // One fpath entry per line, matched as a literal: a relocated $ZSH_CUSTOM
     // need not contain "custom/completions", and the path may hold characters
     // grep would otherwise read as a pattern. Single-quoted for the shell.

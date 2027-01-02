@@ -20,6 +20,7 @@ export const clineAdapter: ToolCommandAdapter = {
     return path.join('.clinerules', 'workflows', `opsx-${commandId}.md`);
   },
 
+  /** @ensures result.startsWith('# ') && result.endsWith(`\n\n${content.body}\n`) */
   formatFile(content: CommandContent): string {
     return `# ${content.name}
 

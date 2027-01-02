@@ -29,6 +29,8 @@ export class ArtifactGraph {
    * follows the sequence the schema author wrote, for built-in and custom
    * schemas alike, and stays just as deterministic. Ids not in the schema sort
    * last so the comparator stays total.
+   * @ensures a !== b || result === 0 || Number.isNaN(result)
+   * @ensures this.declarationOrder.has(a) || this.declarationOrder.has(b) || result === 0
    */
   private compareByDeclarationOrder(a: string, b: string): number {
     return (

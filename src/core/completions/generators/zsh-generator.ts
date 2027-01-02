@@ -7,6 +7,23 @@ import {
 import { ZSH_DYNAMIC_HELPERS } from '../templates/zsh-templates.js';
 
 /**
+ * A quoted `_arguments` specification of one flag, from its escaped description and values.
+ * @ensures result.startsWith("'") && result.endsWith("'")
+ * @ensures result.includes(`--${flag.name}`) && result.includes(`[${description}]`)
+ * @ensures flag.takesValue || result.endsWith("]'")
+ */
+function flagSpec(flag: FlagDefinition, description: string, values: string): string {
+  // Handle mutually exclusive short and long forms
+  const option = flag.short
+    ? `'(-${flag.short} --${flag.name})'{-${flag.short},--${flag.name}}'`
+    : `'--${flag.name}`;
+  // Specific values if the flag lists them, or else a generic placeholder
+  const listed = flag.values && flag.values.length > 0 ? `(${values})` : '';
+  const value = flag.takesValue ? `:value:${listed}` : '';
+  return `${option}[${description}]${value}'`;
+}
+
+/**
  * Generates Zsh completion scripts for the OpenSpec CLI.
  * Follows Zsh completion system conventions using the _openspec function.
  */
@@ -186,56 +203,30 @@ compdef _openspec openspec
    * Generate flag specification for _arguments
    */
   private generateFlagSpec(flag: FlagDefinition): string {
-    const parts: string[] = [];
-
-    // Handle mutually exclusive short and long forms
-    if (flag.short) {
-      parts.push(`'(-${flag.short} --${flag.name})'{-${flag.short},--${flag.name}}'`);
-    } else {
-      parts.push(`'--${flag.name}`);
-    }
-
-    // Add description
-    const escapedDesc = this.escapeDescription(flag.description);
-    parts.push(`[${escapedDesc}]`);
-
-    // Add value completion if flag takes a value
-    if (flag.takesValue) {
-      if (flag.values && flag.values.length > 0) {
-        // Provide specific value completions
-        const valueList = flag.values.map(v => this.escapeValue(v)).join(' ');
-        parts.push(`:value:(${valueList})`);
-      } else {
-        // Generic value placeholder
-        parts.push(':value:');
-      }
-    }
-
-    // Close the quote (needed for both short and long forms)
-    parts.push("'");
-
-    return parts.join('');
+    const values = (flag.values ?? []).map(v => this.escapeValue(v)).join(' ');
+    return flagSpec(flag, this.escapeDescription(flag.description), values);
   }
 
   /**
    * Generate positional argument specification
+   * @ensures result.startsWith("'*:") && result.endsWith("'")
+   * @ensures positionalType !== 'path' || result === "'*:path:_files'"
    */
   private generatePositionalSpec(positionalType?: string): string {
-    switch (positionalType) {
-      case 'change-id':
-        return "'*: :_openspec_complete_changes'";
-      case 'spec-id':
-        return "'*: :_openspec_complete_specs'";
-      case 'change-or-spec-id':
-        return "'*: :_openspec_complete_items'";
-      case 'schema-name':
-        return "'*: :_openspec_complete_schemas'";
-      case 'path':
-        return "'*:path:_files'";
-      case 'shell':
-        return "'*:shell:(zsh bash fish powershell)'";
-      default:
-        return "'*: :_default'";
+    if (positionalType === 'change-id') {
+      return "'*: :_openspec_complete_changes'";
+    } else if (positionalType === 'spec-id') {
+      return "'*: :_openspec_complete_specs'";
+    } else if (positionalType === 'change-or-spec-id') {
+      return "'*: :_openspec_complete_items'";
+    } else if (positionalType === 'schema-name') {
+      return "'*: :_openspec_complete_schemas'";
+    } else if (positionalType === 'path') {
+      return "'*:path:_files'";
+    } else if (positionalType === 'shell') {
+      return "'*:shell:(zsh bash fish powershell)'";
+    } else {
+      return "'*: :_default'";
     }
   }
 
@@ -296,6 +287,7 @@ compdef _openspec openspec
 
   /**
    * Escape special characters in descriptions
+   * @ensures /[\\'[\]:]/.test(desc) || result === desc
    */
   private escapeDescription(desc: string): string {
     return desc
@@ -304,12 +296,13 @@ compdef _openspec openspec
       // idiom is close-quote, literal quote, reopen: '\''
       .replace(/'/g, "'\\''")
       .replace(/\[/g, '\\[')
-      .replace(/]/g, '\\]')
+      .replace(/\]/g, '\\]')
       .replace(/:/g, '\\:');
   }
 
   /**
    * Escape special characters in values
+   * @ensures /[\\' ]/.test(value) || result === value
    */
   private escapeValue(value: string): string {
     return value
@@ -320,6 +313,9 @@ compdef _openspec openspec
 
   /**
    * Sanitize command names for use in function names
+   * @ensures result.length === name.length
+   * @ensures !result.includes('-')
+   * @ensures name.includes('-') || result === name
    */
   private sanitizeFunctionName(name: string): string {
     return name.replace(/-/g, '_');

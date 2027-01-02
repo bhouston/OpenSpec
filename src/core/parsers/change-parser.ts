@@ -1,3 +1,4 @@
+import type { int } from '@verifyscript/core';
 import { MarkdownParser, Section } from './markdown-parser.js';
 import { buildCodeFenceMask } from './requirement-text.js';
 import { parseDeltaSpec, stripClosingSequence, type DeltaPlan, type RequirementBlock } from './requirement-blocks.js';
@@ -12,10 +13,44 @@ interface DeltaSection {
   renames?: Array<{ from: string; to: string }>;
 }
 
-/** A header-only block for a REMOVED entry written in the bullet form. */
+/**
+ * A header-only block for a REMOVED entry written in the bullet form.
+ * @ensures result.name === name && result.raw === result.headerLine && result.raw === '### Requirement: ' + name
+ */
 function removedNameBlock(name: string): RequirementBlock {
   const headerLine = `### Requirement: ${name}`;
   return { headerLine, name, raw: headerLine };
+}
+
+/**
+ * @requires startLine >= 0 && startLine <= lines.length && codeFenceLineMask.length === lines.length
+ * @ensures result.length <= lines.length - startLine
+ */
+function getContentUntilNextHeaderFromLines(
+  lines: readonly string[],
+  codeFenceLineMask: readonly boolean[],
+  startLine: int,
+  currentLevel: number
+): readonly string[] {
+  const contentLines: string[] = [];
+
+  /**
+   * @invariant startLine <= i && i <= lines.length && contentLines.length === i - startLine
+   * @decreases lines.length - i
+   */
+  for (let i: int = startLine; i < lines.length; i++) {
+    const line = lines[i];
+    if (!codeFenceLineMask[i]) {
+      const headerMatch = line.match(/^(#{1,6})\s+/);
+      if (headerMatch && (headerMatch[1] ?? '').length <= currentLevel) {
+        break;
+      }
+    }
+
+    contentLines.push(line);
+  }
+
+  return contentLines;
 }
 
 export class ChangeParser extends MarkdownParser {
@@ -204,7 +239,7 @@ export class ChangeParser extends MarkdownParser {
         const level = headerMatch[1].length;
         // `## Purpose ##` is the same heading as `## Purpose`.
         const title = stripClosingSequence(headerMatch[2]);
-        const contentLines = this.getContentUntilNextHeaderFromLines(lines, codeFenceLineMask, i + 1, level);
+        const contentLines = getContentUntilNextHeaderFromLines(lines, codeFenceLineMask, i + 1, level);
         
         const section = {
           level,
@@ -228,27 +263,5 @@ export class ChangeParser extends MarkdownParser {
     }
     
     return sections;
-  }
-
-  private getContentUntilNextHeaderFromLines(
-    lines: string[],
-    codeFenceLineMask: boolean[],
-    startLine: number,
-    currentLevel: number
-  ): string[] {
-    const contentLines: string[] = [];
-    
-    for (let i = startLine; i < lines.length; i++) {
-      const line = lines[i];
-      const headerMatch = codeFenceLineMask[i] ? null : line.match(/^(#{1,6})\s+/);
-      
-      if (headerMatch && headerMatch[1].length <= currentLevel) {
-        break;
-      }
-      
-      contentLines.push(line);
-    }
-    
-    return contentLines;
   }
 }

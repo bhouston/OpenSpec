@@ -80,8 +80,9 @@ const TOP_LEVEL_HEADER = /^ {0,3}#{1,2}(?!#)[ \t]+/;
  * already share, and its own reason for existing is that a second, private
  * notion of what a fence is drifts from the first. This check reads Markdown
  * for the same purpose they do, so it reads fences the same way they do.
+ * @ensures result.every((line) => !line.includes('\r'))
  */
-function unfencedLines(text: string): string[] {
+function unfencedLines(text: string): readonly string[] {
   const lines = text.replace(/\r\n?/g, '\n').split('\n');
   const fenced = buildCodeFenceMask(lines);
   return lines.filter((_, index) => !fenced[index]);
@@ -91,9 +92,15 @@ function unfencedLines(text: string): string[] {
  * True when the text carries the sentence archive writes. Matched as its two
  * fixed halves in order, because the change name between them varies - so the
  * check follows the writer's own definition instead of a second copy of it.
+ * @ensures result === undefined || result >= 0 && result < text.length
+ * @ensures text.includes(PURPOSE_PLACEHOLDER_SUFFIX) || result === undefined
  */
 function generatedPlaceholderPrefixIndex(text: string): number | undefined {
   let suffixAt = text.indexOf(PURPOSE_PLACEHOLDER_SUFFIX);
+  /**
+   * @invariant suffixAt >= -1 && suffixAt < text.length && (suffixAt === -1 || text.includes(PURPOSE_PLACEHOLDER_SUFFIX))
+   * @decreases suffixAt === -1 ? 0 : text.length - suffixAt
+   */
   while (suffixAt !== -1) {
     // Use the closest prefix before this suffix. An authored explanation can
     // mention the prefix above the real placeholder; choosing the first prefix

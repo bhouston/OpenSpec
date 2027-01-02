@@ -28,6 +28,7 @@ export { CHANGE_METADATA_KNOWN_KEYS };
  */
 export const EXTENSION_KEY_PATTERN = /^x-\S+$/;
 
+/** @ensures result === (key.startsWith('x-') && key.length > 2 && !/\s/.test(key)) */
 export function isExtensionMetadataKey(key: string): boolean {
   return EXTENSION_KEY_PATTERN.test(key);
 }
@@ -449,6 +450,9 @@ export function readRetireCapabilitiesMarker(changeDir: string): MetadataMarker 
  * it straight to a terminal (`openspec archive`, `openspec validate`). A raw CR
  * could forge a line of its own and an ESC could redraw the screen, so control
  * characters never leave this function.
+ * @ensures !result.declared && result.invalidReason !== undefined
+ * @ensures result.invalidReason === undefined || !/[\u0000-\u001f\u007f]/.test(result.invalidReason) && result.invalidReason.length === reason.length
+ * @ensures /[\u0000-\u001f\u007f]/.test(reason) || result.invalidReason === reason
  */
 function unhonorable(reason: string): MetadataMarker {
   return { declared: false, invalidReason: reason.replace(/[\u0000-\u001f\u007f]/g, '?') };

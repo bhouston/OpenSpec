@@ -1,0 +1,15 @@
+{
+  "extends": "./tsconfig.json",
+  "include": [
+    "src/core/parsers/**/*",
+    "src/core/validation/**/*",
+    "src/utils/**/*",
+    "src/core/artifact-graph/**/*",
+    "src/core/change-metadata/**/*",
+    "src/core/completions/**/*",
+    "src/core/command-generation/**/*",
+    "src/core/id.ts",
+    "src/core/config-values.ts",
+    "src/core/change-status-policy.ts"
+  ]
+}

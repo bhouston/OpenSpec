@@ -17,6 +17,9 @@ export interface ShellDetectionResult {
 
 /**
  * Map a raw shell name/path to a supported shell, if any.
+ * @ensures result !== 'powershell'
+ * @ensures name !== '/bin/zsh' || result === 'zsh'
+ * @ensures name.trim() !== '' || result === undefined
  */
 function matchSupportedShell(name: string): SupportedShell | undefined {
   // Match the executable basename exactly so lookalikes such as `fish-lsp` or

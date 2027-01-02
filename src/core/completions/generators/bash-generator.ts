@@ -7,6 +7,22 @@ import {
 import { BASH_DYNAMIC_HELPERS } from '../templates/bash-templates.js';
 
 /**
+ * The long and short names of the flags that take a value.
+ * @requires flags.length < 2 ** 31
+ * @ensures flags.length > 0 || result.length === 0
+ * @ensures result.length <= 2 * flags.length
+ */
+function generateValueFlagCases(flags: readonly FlagDefinition[]): readonly string[] {
+  const cases: string[] = [];
+  for (const flag of flags) {
+    if (!flag.takesValue) continue;
+    cases.push(`--${flag.name}`);
+    if (flag.short) cases.push(`-${flag.short}`);
+  }
+  return cases;
+}
+
+/**
  * Generates Bash completion scripts for the OpenSpec CLI.
  * Follows Bash completion conventions using complete builtin and COMPREPLY array.
  */
@@ -170,30 +186,27 @@ complete -F _openspec_completion openspec
 
   /**
    * Generate positional argument completion based on type
+   * @ensures positionalType !== undefined || result.length === 0
+   * @ensures positionalType !== 'change-id' || result.length === 1 && result[0] === `${indent}_openspec_complete_changes`
+   * @ensures positionalType !== 'spec-id' || result.length === 1 && result[0] === `${indent}_openspec_complete_specs`
+   * @ensures positionalType !== 'shell' || result.length === 2
    */
-  private generatePositionalCompletion(positionalType: string | undefined, indent: string): string[] {
+  private generatePositionalCompletion(positionalType: string | undefined, indent: string): readonly string[] {
     const lines: string[] = [];
 
-    switch (positionalType) {
-      case 'change-id':
-        lines.push(`${indent}_openspec_complete_changes`);
-        break;
-      case 'spec-id':
-        lines.push(`${indent}_openspec_complete_specs`);
-        break;
-      case 'change-or-spec-id':
-        lines.push(`${indent}_openspec_complete_items`);
-        break;
-      case 'schema-name':
-        lines.push(`${indent}_openspec_complete_schemas`);
-        break;
-      case 'shell':
-        lines.push(`${indent}local shells="zsh bash fish powershell"`);
-        lines.push(`${indent}COMPREPLY=($(compgen -W "$shells" -- "$cur"))`);
-        break;
-      case 'path':
-        lines.push(`${indent}COMPREPLY=($(compgen -f -- "$cur"))`);
-        break;
+    if (positionalType === 'change-id') {
+      lines.push(`${indent}_openspec_complete_changes`);
+    } else if (positionalType === 'spec-id') {
+      lines.push(`${indent}_openspec_complete_specs`);
+    } else if (positionalType === 'change-or-spec-id') {
+      lines.push(`${indent}_openspec_complete_items`);
+    } else if (positionalType === 'schema-name') {
+      lines.push(`${indent}_openspec_complete_schemas`);
+    } else if (positionalType === 'shell') {
+      lines.push(`${indent}local shells="zsh bash fish powershell"`);
+      lines.push(`${indent}COMPREPLY=($(compgen -W "$shells" -- "$cur"))`);
+    } else if (positionalType === 'path') {
+      lines.push(`${indent}COMPREPLY=($(compgen -f -- "$cur"))`);
     }
 
     return lines;
@@ -206,7 +219,7 @@ complete -F _openspec_completion openspec
     indent: string
   ): string[] {
     const lines: string[] = [];
-    const valueFlagCases = this.generateValueFlagCases(flags);
+    const valueFlagCases = generateValueFlagCases(flags);
 
     if (valueFlagCases.length > 0) {
       lines.push(`${indent}case "$prev" in`);
@@ -250,25 +263,17 @@ complete -F _openspec_completion openspec
     return lines;
   }
 
-  private generateValueFlagCases(flags: FlagDefinition[]): string[] {
-    return flags
-      .filter((flag) => flag.takesValue)
-      .flatMap((flag) => [
-        `--${flag.name}`,
-        ...(flag.short ? [`-${flag.short}`] : []),
-      ]);
-  }
-
   private generateIndexedPositionalCase(
     positional: PositionalDefinition,
     indent: string
-  ): string[] {
+  ): readonly string[] {
     return this.generatePositionalCompletion(positional.type, indent);
   }
 
 
   /**
    * Escape command/subcommand names for safe use in Bash scripts
+   * @ensures /["$`\\]/.test(name) || result === name
    */
   private escapeCommandName(name: string): string {
     // Escape shell metacharacters to prevent command injection

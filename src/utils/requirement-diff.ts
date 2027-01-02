@@ -66,6 +66,12 @@ export function diffRequirementBlock(baseBlock: string | null, deltaBlock: strin
   return formatPatch(patch, OMIT_HEADERS).trimEnd();
 }
 
+/**
+ * @ensures result.endsWith('\n')
+ * @ensures result.startsWith(s)
+ * @ensures result.length <= s.length + 1
+ * @ensures !s.endsWith('\n') || result === s
+ */
 function ensureTrailingNewline(s: string): string {
   return s.endsWith('\n') ? s : s + '\n';
 }
@@ -74,6 +80,7 @@ function ensureTrailingNewline(s: string): string {
  * Build a map from folded RENAMED TO name to the original main-spec name.
  * Renames apply in source order, so a chain such as A -> B -> C maps C back to
  * A. That is the block a later MODIFIED C replaces.
+ * @ensures result.size <= renames.length
  */
 export function buildRenameMap(renames: Array<{ from: string; to: string }>): Map<string, string> {
   const map = new Map<string, string>();

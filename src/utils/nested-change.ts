@@ -195,14 +195,23 @@ export async function findNestedChanges(
  */
 export const NESTED_CHANGE_ISSUE_MARKER = 'is not a change: it is a folder wrapping';
 
-/** Flattens a namespace path into the change name OpenSpec would accept. */
+/**
+ * Flattens a namespace path into the change name OpenSpec would accept.
+ * @ensures !result.includes('/')
+ * @ensures nestedId.includes('/') || result === nestedId
+ * @ensures result.length === nestedId.length
+ * @ensures nestedId !== '/' || result === '-'
+ */
 function flatten(nestedId: string): string {
-  return nestedId.split('/').join('-');
+  return nestedId.replace(/\//g, '-');
 }
 
 /**
  * The one explanation every surface prints, so the constraint and the way out
  * read identically wherever a user meets them.
+ * @requires finding.nested.length > 0
+ * @ensures result.startsWith(`"${finding.name}" `)
+ * @ensures result.endsWith('").')
  */
 export function describeNestedChange(finding: NestedChangeFinding): string {
   const list = finding.nested.map((id) => `openspec/changes/${id}/`).join(', ');

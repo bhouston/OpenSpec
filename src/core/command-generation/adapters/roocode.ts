@@ -20,6 +20,7 @@ export const roocodeAdapter: ToolCommandAdapter = {
     return path.join('.roo', 'commands', `opsx-${commandId}.md`);
   },
 
+  /** @ensures result.startsWith('# ') && result.endsWith(`\n\n${content.body}\n`) */
   formatFile(content: CommandContent): string {
     return `# ${content.name}
 
